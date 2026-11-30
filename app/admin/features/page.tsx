@@ -68,7 +68,7 @@ export default function AdminFeaturesPage() {
 
   const openEdit = (f: Feature) => {
     setIsNew(false)
-    setForm({ title: f.title, subtitle: f.subtitle ?? '', content: f.content ?? '', image_url: f.image_url ?? '', video_url: (f as any).video_url ?? '', publish_at: (f as any).publish_at ? new Date((f as any).publish_at).toISOString().slice(0,16) : '', facility_id: f.facility_id, published: f.published, line_catch: (f as any).line_catch ?? '', linked_job_ids: (f as any).linked_job_ids ?? [], linked_regular_job_ids: (f as any).linked_regular_job_ids ?? [] })
+    setForm({ title: f.title, subtitle: f.subtitle ?? '', content: f.content ?? '', image_url: f.image_url ?? '', video_url: (f as any).video_url ?? '', publish_at: (f as any).publish_at ? new Date(new Date((f as any).publish_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,16) : '', facility_id: f.facility_id, published: f.published, line_catch: (f as any).line_catch ?? '', linked_job_ids: (f as any).linked_job_ids ?? [], linked_regular_job_ids: (f as any).linked_regular_job_ids ?? [] })
     setEditModal(f)
   }
 
@@ -90,9 +90,8 @@ export default function AdminFeaturesPage() {
     setSaving(true)
     const payload = { ...form } as any
     if (payload.publish_at) {
-      const jst = new Date(payload.publish_at)
-      jst.setHours(jst.getHours() - 9)
-      payload.publish_at = jst.toISOString()
+      // datetime-local の値はブラウザ（日本時間）の時刻。そのままUTCに直して保存する
+      payload.publish_at = new Date(payload.publish_at).toISOString()
     }
     if (isNew) {
       await supabase.from('features').insert(payload)
