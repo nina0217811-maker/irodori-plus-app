@@ -116,6 +116,7 @@ export default function DashboardPage() {
   const [canceling, setCanceling] = useState(false)
   const [justAccepted, setJustAccepted] = useState<string | null>(null)
   const [showPastJobs, setShowPastJobs] = useState(false)
+  const [expandedApps, setExpandedApps] = useState<{ [jobId: string]: boolean }>({})
 
   useEffect(() => { fetchData() }, [])
 
@@ -737,7 +738,18 @@ export default function DashboardPage() {
                       const pendingApps = job.applications.filter((a: any) => a.status === 'pending')
                       const rejectedApps = job.applications.filter((a: any) => a.status === 'rejected')
                       const hasAccepted = acceptedApps.length > 0
+                      // 審査中の人がいるときは開いたまま、決まったあとは閉じておく（押すと切り替え）
+                      const appsOpen = expandedApps[job.id] ?? (pendingApps.length > 0)
+                      const summary = [pendingApps.length > 0 ? `審査中 ${pendingApps.length}` : '', acceptedApps.length > 0 ? `採用確定 ${acceptedApps.length}` : '', rejectedApps.length > 0 ? `不採用 ${rejectedApps.length}` : ''].filter(Boolean).join(' / ')
                       return (<>
+                        <button
+                          onClick={() => setExpandedApps(prev => ({ ...prev, [job.id]: !appsOpen }))}
+                          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', marginBottom: appsOpen ? '10px' : 0, background: '#F8FAFC', border: '0.5px solid #EDE0E0', borderRadius: '8px', cursor: 'pointer', fontFamily: 'inherit' }}
+                        >
+                          <span style={{ fontSize: '12px', fontWeight: '600', color: '#475569' }}>応募者 {job.applications.length}名　<span style={{ fontWeight: '400', color: '#94A3B8' }}>{summary}</span></span>
+                          <span style={{ fontSize: '12px', color: '#94A3B8' }}>{appsOpen ? '▲ 閉じる' : '▼ 開く'}</span>
+                        </button>
+                        {appsOpen && (<>
                         {acceptedApps.length > 0 && (
                           <div style={{ marginBottom: '12px' }}>
                             <div style={{ fontSize: '11px', color: '#065F46', fontWeight: '600', marginBottom: '8px' }}>採用確定 {acceptedApps.length}名</div>
@@ -812,6 +824,7 @@ export default function DashboardPage() {
                             </div>
                           </div>
                         )}
+                        </>)}
                       </>)
                     })()}
                   </>
