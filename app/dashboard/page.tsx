@@ -738,9 +738,11 @@ export default function DashboardPage() {
                       const pendingApps = job.applications.filter((a: any) => a.status === 'pending')
                       const rejectedApps = job.applications.filter((a: any) => a.status === 'rejected')
                       const hasAccepted = acceptedApps.length > 0
-                      // 審査中の人がいるときは開いたまま、決まったあとは閉じておく（押すと切り替え）
-                      const appsOpen = expandedApps[job.id] ?? (pendingApps.length > 0)
-                      const summary = [pendingApps.length > 0 ? `審査中 ${pendingApps.length}` : '', acceptedApps.length > 0 ? `採用確定 ${acceptedApps.length}` : '', rejectedApps.length > 0 ? `不採用 ${rejectedApps.length}` : ''].filter(Boolean).join(' / ')
+                      // 採用が決まっていない求人で審査中の人がいるときだけ開いておく。決まったあとは閉じる（押すと切り替え）
+                      const appsOpen = expandedApps[job.id] ?? (!hasAccepted && pendingApps.length > 0)
+                      const stillPending = hasAccepted ? 0 : pendingApps.length
+                      const rejectedTotal = rejectedApps.length + (hasAccepted ? pendingApps.length : 0)
+                      const summary = [stillPending > 0 ? `審査中 ${stillPending}` : '', acceptedApps.length > 0 ? `採用確定 ${acceptedApps.length}` : '', rejectedTotal > 0 ? `不採用 ${rejectedTotal}` : ''].filter(Boolean).join(' / ')
                       return (<>
                         <button
                           onClick={() => setExpandedApps(prev => ({ ...prev, [job.id]: !appsOpen }))}
