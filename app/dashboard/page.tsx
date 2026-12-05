@@ -823,8 +823,7 @@ export default function DashboardPage() {
       )}
 
       {/* ===== 常勤・パート ===== */}
-      <div style={{ fontSize: '14px', fontWeight: '600', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-        {/* 過去の求人折りたたみ */}
+      {/* 過去の求人折りたたみ */}
         {pastJobs.length > 0 && (
           <div style={{ marginBottom: '24px' }}>
             <button
@@ -856,6 +855,7 @@ export default function DashboardPage() {
           </div>
         )}
 
+      <div style={{ fontSize: '14px', fontWeight: '600', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
         常勤・パート求人
         {isRegularLocked && <span style={{ background: '#F1F5F9', color: '#94A3B8', fontSize: '11px', padding: '2px 8px', borderRadius: '99px', fontWeight: '400' }}>スタンダード以上</span>}
       </div>
