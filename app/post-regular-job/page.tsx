@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { supabase } from '@/lib/supabase'
+import { notifyLine } from '@/lib/lineNotify'
 import { useRouter, useSearchParams } from 'next/navigation'
 
 function PostRegularJobForm() {
@@ -128,13 +129,7 @@ function PostRegularJobForm() {
       : await supabase.from('regular_jobs').insert(payload)
 
     if (!error) {
-      await fetch('/api/line-notify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: `【新着求人・${form.employment_type}】\n💼 ${form.title}\n📍 ${form.location}\n💰 ${form.salary_type} ¥${parseInt(form.salary_amount).toLocaleString()}\n⏰ ${form.work_hours}\n\n詳細はこちら👇\nhttps://irodori0305.jp/regular-jobs`,
-        }),
-      })
+      await notifyLine(`【新着求人・${form.employment_type}】\n💼 ${form.title}\n📍 ${form.location}\n💰 ${form.salary_type} ¥${parseInt(form.salary_amount).toLocaleString()}\n⏰ ${form.work_hours}\n\n詳細はこちら👇\nhttps://irodori0305.jp/regular-jobs`)
       setDone(true)
     } else {
       alert('投稿に失敗しました: ' + error.message)

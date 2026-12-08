@@ -1,12 +1,6 @@
 "use client"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { createClient } from "@supabase/supabase-js"
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
 
 type Tab = "nurses" | "facilities" | "jobs" | "sales"
 
@@ -19,24 +13,27 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (sessionStorage.getItem("admin_auth") !== "true") {
-      router.push("/admin")
-    } else {
-      fetchAll()
-    }
+    fetchAll()
   }, [])
+
+  async function call(body: any) {
+    const res = await fetch("/api/admin/dashboard", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+    if (res.status === 401) { router.push("/admin"); return null }
+    return res.json()
+  }
 
   async function fetchAll() {
     setLoading(true)
-    const { data: nurseData } = await supabase.from("nurse_profiles").select("id,name,is_suspended")
-    const { data: facilityData } = await supabase.from("facilities").select("id,facility_name,plan_status,is_subscribed,subscription_plan,allow_regular_jobs")
-    const { data: jobData } = await supabase.from("jobs").select("id,facility_id,status,required_count,applications(id,status)")
+    const res = await fetch("/api/admin/dashboard")
+    if (res.status === 401) { router.push("/admin"); return }
+    const { nurses: nurseData, facilities: facilityData, jobs: jobData, facilityNames } = await res.json()
 
     setNurses(nurseData || [])
     setFacilities(facilityData || [])
-
-    const facilityIds = [...new Set((jobData || []).map((j: any) => j.facility_id))]
-    const { data: facilityNames } = await supabase.from("facilities").select("id,facility_name").in("id", facilityIds)
 
     const fnMap: Record<string, string> = {}
     ;(facilityNames || []).forEach((f: any) => { fnMap[f.id] = f.facility_name })
@@ -71,7 +68,7 @@ export default function AdminDashboard() {
       <div style={{ background: "#1a1a1a", borderBottom: "1px solid #2a2a2a", padding: "16px 32px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <span style={{ color: "#a78bfa", fontWeight: "700", fontSize: "16px" }}>IRODORI+ 管理画面</span>
         <button onClick={() => router.push("/admin/features")} style={{ background: "#E07070", border: "none", borderRadius: "6px", color: "#fff", padding: "6px 14px", cursor: "pointer", fontSize: "13px", fontWeight: "700" }}>📰 特集管理</button>
-        <button onClick={() => { sessionStorage.removeItem("admin_auth"); router.push("/admin") }} style={{ background: "none", border: "1px solid #2a2a2a", borderRadius: "6px", color: "#888", padding: "6px 14px", cursor: "pointer", fontSize: "13px" }}>ログアウト</button>
+        <button onClick={async () => { await fetch("/api/admin-auth", { method: "DELETE" }); router.push("/admin") }} style={{ background: "none", border: "1px solid #2a2a2a", borderRadius: "6px", color: "#888", padding: "6px 14px", cursor: "pointer", fontSize: "13px" }}>ログアウト</button>
       </div>
 
       <div style={{ display: "flex", gap: "4px", padding: "24px 32px 0" }}>
@@ -114,7 +111,7 @@ export default function AdminDashboard() {
                         <td style={td}>
                           <button onClick={async () => {
                             if (!confirm((n.is_suspended ? "停止解除" : "停止") + "しますか？")) return
-                            await supabase.from("nurse_profiles").update({ is_suspended: !n.is_suspended }).eq("id", n.id)
+                            await call({ action: "toggle_nurse_suspend", id: n.id, suspended: !n.is_suspended })
                             fetchAll()
                           }} style={{ padding: "3px 10px", borderRadius: "6px", border: "none", background: n.is_suspended ? "#065F46" : "#991B1B", color: "#fff", fontSize: "12px", cursor: "pointer" }}>
                             {n.is_suspended ? "解除" : "停止"}
@@ -123,8 +120,7 @@ export default function AdminDashboard() {
                         <td style={td}>
                           <button onClick={async () => {
                             if (!confirm("削除しますか？この操作は取り消せません")) return
-                            await supabase.from("nurse_profiles").delete().eq("id", n.id)
-                            await supabase.auth.admin.deleteUser(n.id)
+                            await call({ action: "delete_nurse", id: n.id })
                             fetchAll()
                           }} style={{ padding: "3px 10px", borderRadius: "6px", border: "1px solid #fca5a5", background: "none", color: "#ef4444", fontSize: "12px", cursor: "pointer" }}>削除</button>
                         </td>
@@ -158,12 +154,7 @@ export default function AdminDashboard() {
                           <select
                             value={f.plan_status === 'active' ? (f.subscription_plan || 'ume') : 'none'}
                             onChange={async (e) => {
-                              const val = e.target.value
-                              if (val === 'none') {
-                                await supabase.from('facilities').update({ plan_status: 'inactive', is_subscribed: false, subscription_plan: null }).eq('id', f.id)
-                              } else {
-                                await supabase.from('facilities').update({ plan_status: 'active', is_subscribed: true, subscription_plan: val }).eq('id', f.id)
-                              }
+                              await call({ action: "update_facility_plan", id: f.id, plan: e.target.value })
                               fetchAll()
                             }}
                             style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #a78bfa', background: '#1a1a1a', color: '#a78bfa', fontSize: '12px', cursor: 'pointer' }}
@@ -177,7 +168,7 @@ export default function AdminDashboard() {
                         <td style={td}>
                           <button
                             onClick={async () => {
-                              await supabase.from('facilities').update({ allow_regular_jobs: !f.allow_regular_jobs }).eq('id', f.id)
+                              await call({ action: "toggle_allow_regular_jobs", id: f.id, value: !f.allow_regular_jobs })
                               fetchAll()
                             }}
                             style={{
@@ -193,16 +184,14 @@ export default function AdminDashboard() {
                         <td style={td}>
                           <button onClick={async () => {
                             if (!confirm("この施設の全求人を強制停止しますか？")) return
-                            await supabase.from("jobs").update({ status: "closed" }).eq("facility_id", f.id)
+                            await call({ action: "close_jobs_by_facility", facilityId: f.id })
                             alert("全求人を停止しました")
                           }} style={{ padding: "3px 10px", borderRadius: "6px", border: "1px solid #FCD34D", background: "none", color: "#F59E0B", fontSize: "12px", cursor: "pointer" }}>強制停止</button>
                         </td>
                         <td style={td}>
                           <button onClick={async () => {
                             if (!confirm("この施設を削除しますか？この操作は取り消せません")) return
-                            await supabase.from("jobs").delete().eq("facility_id", f.id)
-                            await supabase.from("facilities").delete().eq("id", f.id)
-                            await supabase.auth.admin.deleteUser(f.id)
+                            await call({ action: "delete_facility", id: f.id })
                             fetchAll()
                           }} style={{ padding: "3px 10px", borderRadius: "6px", border: "1px solid #fca5a5", background: "none", color: "#ef4444", fontSize: "12px", cursor: "pointer" }}>削除</button>
                         </td>

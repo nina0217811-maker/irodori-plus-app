@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabase'
 
 type Feature = {
   id: string
@@ -31,13 +30,23 @@ export default function AdminFeaturesPage() {
   const [uploading, setUploading] = useState(false)
 
   useEffect(() => {
-    if (sessionStorage.getItem('admin_auth') !== 'true') { router.push('/admin'); return }
     fetchAll()
   }, [])
 
+  async function call(body: any) {
+    const res = await fetch('/api/admin/features', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (res.status === 401) { router.push('/admin'); return null }
+    return res.json()
+  }
+
   const fetchAll = async () => {
-    const { data: f } = await supabase.from('features').select('*').order('created_at', { ascending: false })
-    const { data: fac } = await supabase.from('facilities').select('id, facility_name')
+    const res = await fetch('/api/admin/features')
+    if (res.status === 401) { router.push('/admin'); return }
+    const { features: f, facilities: fac } = await res.json()
     if (f && fac) {
       const fMap: Record<string, string> = {}
       fac.forEach((x: any) => { fMap[x.id] = x.facility_name })
@@ -58,10 +67,9 @@ export default function AdminFeaturesPage() {
   useEffect(() => {
     const loadJobs = async () => {
       if (!form.facility_id) { setFacilityJobs([]); setFacilityRegularJobs([]); return }
-      const { data: jobs } = await supabase.from('jobs').select('id, work_date, time_from, time_to, wage_amount').eq('facility_id', form.facility_id).eq('status', 'open').order('work_date')
-      const { data: rJobs } = await supabase.from('regular_jobs').select('id, title, salary_type, salary_amount').eq('facility_id', form.facility_id).eq('status', 'open')
-      setFacilityJobs(jobs ?? [])
-      setFacilityRegularJobs(rJobs ?? [])
+      const data = await call({ action: 'list_jobs_for_facility', facilityId: form.facility_id })
+      setFacilityJobs(data?.jobs ?? [])
+      setFacilityRegularJobs(data?.regularJobs ?? [])
     }
     if (editModal) loadJobs()
   }, [form.facility_id, editModal])
@@ -76,28 +84,18 @@ export default function AdminFeaturesPage() {
     const file = e.target.files?.[0]
     if (!file) return
     setUploading(true)
-    const ext = file.name.split('.').pop()
-    const fileName = `${Date.now()}.${ext}`
-    const { error } = await supabase.storage.from('features').upload(fileName, file, { upsert: true })
-    if (!error) {
-      const { data } = supabase.storage.from('features').getPublicUrl(fileName)
-      setForm(f => ({ ...f, image_url: data.publicUrl }))
-    }
+    const fd = new FormData()
+    fd.append('file', file)
+    const res = await fetch('/api/admin/features', { method: 'POST', body: fd })
+    if (res.status === 401) { router.push('/admin'); return }
+    const data = await res.json()
+    if (data?.url) setForm(f => ({ ...f, image_url: data.url }))
     setUploading(false)
   }
 
   const save = async () => {
     setSaving(true)
-    const payload = { ...form } as any
-    if (payload.publish_at) {
-      // datetime-local の値はブラウザ（日本時間）の時刻。そのままUTCに直して保存する
-      payload.publish_at = new Date(payload.publish_at).toISOString()
-    }
-    if (isNew) {
-      await supabase.from('features').insert(payload)
-    } else {
-      await supabase.from('features').update(payload).eq('id', editModal!.id)
-    }
+    await call({ action: 'save', isNew, id: editModal?.id, payload: { ...form } })
     setSaving(false)
     setEditModal(null)
     fetchAll()
@@ -105,33 +103,20 @@ export default function AdminFeaturesPage() {
 
   const deleteFeature = async (id: string) => {
     if (!confirm('この特集を削除しますか？')) return
-    await supabase.from('features').delete().eq('id', id)
+    await call({ action: 'delete', id })
     fetchAll()
   }
 
   const togglePublish = async (f: Feature) => {
     const newPublished = !f.published
-    await supabase.from('features').update({ published: newPublished }).eq('id', f.id)
-
-    if (newPublished) {
-      const { data: facilityData } = await supabase.from('facilities').select('facility_name, facility_type').eq('id', f.facility_id).single()
-      const catchCopy = (f as any).line_catch
-      await fetch('/api/line-notify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: `🌸 沖縄の施設特集、公開しました
-
-📰 ${f.title}
-
-${catchCopy ? `「${catchCopy}...」
-
-この続きは特集ページで👇` : '詳しくはこちら👇'}
-https://irodori0305.jp/features/${f.id}`,
-        }),
-      })
-    }
-
+    await call({
+      action: 'toggle_publish',
+      id: f.id,
+      published: newPublished,
+      facilityId: f.facility_id,
+      title: f.title,
+      lineCatch: (f as any).line_catch,
+    })
     fetchAll()
   }
 

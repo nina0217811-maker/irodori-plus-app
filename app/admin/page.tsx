@@ -14,7 +14,6 @@ export default function AdminLogin() {
       body: JSON.stringify({ password }),
     })
     if (res.ok) {
-      sessionStorage.setItem("admin_auth", "true")
       router.push("/admin/dashboard")
     } else {
       setError("パスワードが違います")

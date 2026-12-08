@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
+import { notifyLine } from '@/lib/lineNotify'
 import { useRouter } from 'next/navigation'
 
 type Application = {
@@ -161,13 +162,7 @@ export default function DashboardPage() {
 
   const handleRenotifyRegular = async (job: RegularJob) => {
     setRenotifying(job.id)
-    await fetch('/api/line-notify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: `【再募集】${facilityName}が看護師を募集中です！\n💼 ${job.title}\n📋 ${job.employment_type}\n💰 ${job.salary_type} ¥${job.salary_amount?.toLocaleString()}\n📍 ${job.location}\n\n詳しく見る👇\nhttps://irodori0305.jp/regular-jobs/${job.id}`
-      })
-    })
+    await notifyLine(`【再募集】${facilityName}が看護師を募集中です！\n💼 ${job.title}\n📋 ${job.employment_type}\n💰 ${job.salary_type} ¥${job.salary_amount?.toLocaleString()}\n📍 ${job.location}\n\n詳しく見る👇\nhttps://irodori0305.jp/regular-jobs/${job.id}`)
     setRenotifying(null)
     alert('再募集通知を送りました！')
   }
@@ -180,7 +175,7 @@ export default function DashboardPage() {
 
   const handleRenotify = async (job: Job) => {
     setRenotifying(job.id)
-    await fetch('/api/line-notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: `【再募集】キャンセルが出ました！\n📅 ${job.work_date}\n⏰ ${job.time_from}〜${job.time_to}\n🏥 ${job.facility_type}\n💰 日給 ¥${job.wage_amount?.toLocaleString()}\n\n急募！求人を見る👇\nhttps://irodori0305.jp/jobs` }) })
+    await notifyLine(`【再募集】キャンセルが出ました！\n📅 ${job.work_date}\n⏰ ${job.time_from}〜${job.time_to}\n🏥 ${job.facility_type}\n💰 日給 ¥${job.wage_amount?.toLocaleString()}\n\n急募！求人を見る👇\nhttps://irodori0305.jp/jobs`)
     setRenotifying(null)
     alert('再募集通知を送りました！')
   }
