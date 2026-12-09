@@ -101,13 +101,20 @@ export default function JobDetailPage() {
     }
     const { error } = await supabase.from('applications').insert({ job_id: id, nurse_id: userId })
     if (!error) {
-      await authFetch('/api/notify-application', {
+      const res = await authFetch('/api/notify-application', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ facilityId: job!.facilities.id, nurseId: userId, jobId: id }),
       })
       setApplied(true)
-      setMessage('応募しました！施設からの連絡をお待ちください。')
+      setMessage('応募しました！確認メールをお送りしました。施設からの連絡をお待ちください。')
+      try {
+        const j = await res.json()
+        if (j.hireFlow === 'interview' && j.applicationId) {
+          router.push(`/chat/${j.applicationId}`)
+          return
+        }
+      } catch {}
     } else {
       setMessage('応募に失敗しました。もう一度お試しください。')
     }
