@@ -16,6 +16,7 @@ export default function TermsPage() {
       <section style={{ marginBottom: '40px' }}>
         <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #EDE0E0' }}>第3条（料金・支払い）</h2>
         <p>看護師の利用は無料です。施設利用者は月額¥11,000（税込）の掲載プランをご利用いただけます。料金は前払いとし、Stripeを通じてクレジットカードにて決済されます。</p>
+        <p>解約は、ダッシュボードの解約申請またはメールにてご連絡ください。解約は当月分の契約期間の終了時に完了し、翌月以降の請求は発生しません。月の途中での解約による日割り返金は行いません。</p>
       </section>
       <section style={{ marginBottom: '40px' }}>
         <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #EDE0E0' }}>第4条（禁止事項）</h2>

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
+import { createClient } from '@supabase/supabase-js'
+import { authUser } from '@/lib/apiAuth'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2026-04-22.dahlia' as any,
@@ -35,7 +37,17 @@ const PLANS: Record<string, { price: string; mode: 'subscription' | 'payment'; l
 
 export async function POST(req: NextRequest) {
   try {
-    const { facilityId, facilityName, email, plan = 'ume' } = await req.json()
+    const me = await authUser(req)
+    if (!me) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+    const { plan = 'ume' } = await req.json()
+    const facilityId = me.id
+    const email = me.email
+    const { data: fac } = await createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    ).from('facilities').select('facility_name').eq('id', me.id).maybeSingle()
+    if (!fac) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+    const facilityName = fac.facility_name ?? ''
 
     const selectedPlan = PLANS[plan]
     if (!selectedPlan) {

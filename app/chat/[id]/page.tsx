@@ -1,5 +1,6 @@
 'use client'
 
+import { authFetch } from '@/lib/authFetch'
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useParams, useRouter } from 'next/navigation'
@@ -107,7 +108,7 @@ export default function ChatPage() {
       return
     }
 
-    await fetch('/api/notify-message', {
+    await authFetch('/api/notify-message', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ applicationId, senderId: userId, body: body || '📷 画像が送信されました' }),

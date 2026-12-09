@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { createClient } from '@supabase/supabase-js'
+import { authUser, isFacilityUser } from '@/lib/apiAuth'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 const supabase = createClient(
@@ -11,6 +12,9 @@ const supabase = createClient(
 export async function POST(req: NextRequest) {
   try {
     const { facilityId, nurseId, jobId } = await req.json()
+    const me = await authUser(req)
+    if (!me) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+    if (me.id !== nurseId) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
     const { data: { user: facilityUser } } = await supabase.auth.admin.getUserById(facilityId)
     if (!facilityUser?.email) return NextResponse.json({ error: '施設メールが見つかりません' }, { status: 404 })

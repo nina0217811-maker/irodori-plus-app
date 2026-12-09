@@ -1,4 +1,5 @@
 'use client'
+import { authFetch } from '@/lib/authFetch'
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -90,7 +91,7 @@ export default function RegularJobDetailPage() {
     setApplying(true)
     await supabase.from('applications').insert({ job_id: job.id, nurse_id: currentUserId })
 
-    await fetch('/api/regular-job-apply-notify', {
+    await authFetch('/api/regular-job-apply-notify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

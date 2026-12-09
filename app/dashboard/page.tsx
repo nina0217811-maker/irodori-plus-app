@@ -1,5 +1,6 @@
 'use client'
 
+import { authFetch } from '@/lib/authFetch'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { notifyLine } from '@/lib/lineNotify'
@@ -124,7 +125,7 @@ export default function DashboardPage() {
   const handleSubscribe = async (plan: string) => {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
-    const res = await fetch('/api/create-checkout-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ facilityId: user.id, facilityName, email: user.email, plan }) })
+    const res = await authFetch('/api/create-checkout-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ facilityId: user.id, facilityName, email: user.email, plan }) })
     const { url } = await res.json()
     if (url) window.location.href = url
   }
@@ -243,7 +244,7 @@ export default function DashboardPage() {
 
   const acceptNurse = async (applicationId: string, nurseId: string, jobId: string) => {
     await supabase.from('applications').update({ status: 'accepted' }).eq('id', applicationId)
-    await fetch('/api/notify-accepted', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseId, jobId, facilityId: userId }) })
+    await authFetch('/api/notify-accepted', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseId, jobId, facilityId: userId }) })
     const { data: jobData } = await supabase.from('jobs').select('required_count, applications(id, status, nurse_id)').eq('id', jobId).single()
     if (jobData) {
       const acceptedCount = (jobData.applications as any[]).filter((a: any) => a.id === applicationId || a.status === 'accepted').length
@@ -251,7 +252,7 @@ export default function DashboardPage() {
         await supabase.from('jobs').update({ status: 'filled' }).eq('id', jobId)
         const pendingNurseIds = (jobData.applications as any[]).filter((a: any) => a.status === 'pending' && a.id !== applicationId).map((a: any) => a.nurse_id)
         if (pendingNurseIds.length > 0) {
-          await fetch('/api/notify-rejected', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseIds: pendingNurseIds, facilityName, jobId }) })
+          await authFetch('/api/notify-rejected', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseIds: pendingNurseIds, facilityName, jobId }) })
         }
       }
     }
@@ -263,7 +264,7 @@ export default function DashboardPage() {
     if (!rejectModal || !rejectReason) return
     setRejecting(true)
     await supabase.from('applications').update({ status: 'rejected' }).eq('id', rejectModal.applicationId)
-    await fetch('/api/notify-rejected', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseIds: [rejectModal.nurseId], facilityName, jobId: rejectModal.jobId, reason: rejectReason }) })
+    await authFetch('/api/notify-rejected', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseIds: [rejectModal.nurseId], facilityName, jobId: rejectModal.jobId, reason: rejectReason }) })
     setRejecting(false)
     setRejectModal(null)
     setRejectReason('')
@@ -279,7 +280,7 @@ export default function DashboardPage() {
       const stars = '⭐'.repeat(rating)
       await supabase.from('messages').insert({ application_id: application.id, sender_id: userId, body: `${stars} 評価が届きました！\n評価：${rating} / 5${comment ? `\nコメント：${comment}` : ''}` })
     }
-    await fetch('/api/notify-review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseId: reviewModal.nurseId, rating, comment, facilityName }) })
+    await authFetch('/api/notify-review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseId: reviewModal.nurseId, rating, comment, facilityName }) })
     setReviewModal(null); setRating(0); setComment(''); setSubmitting(false)
     fetchData()
   }
@@ -501,7 +502,7 @@ export default function DashboardPage() {
             )}
             {profileModal.license_url && (
               <div style={{ marginBottom: '14px' }}>
-                <button onClick={() => window.open(profileModal.license_url, '_blank')} style={{ padding: '7px 14px', background: '#EFF6FF', color: '#1D4ED8', borderRadius: '8px', fontSize: '12px', fontWeight: '600', border: 'none', cursor: 'pointer' }}>免許証を確認する</button>
+                <button onClick={async () => { const w = window.open('', '_blank'); const r = await authFetch('/api/license-url', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseId: profileModal.nurseId }) }); const j = r.ok ? await r.json() : null; if (j?.url && w) { w.location.href = j.url } else { w?.close(); alert('免許証を表示できませんでした') } }} style={{ padding: '7px 14px', background: '#EFF6FF', color: '#1D4ED8', borderRadius: '8px', fontSize: '12px', fontWeight: '600', border: 'none', cursor: 'pointer' }}>免許証を確認する</button>
               </div>
             )}
             {(() => {

@@ -1,5 +1,6 @@
 'use client'
 
+import { authFetch } from '@/lib/authFetch'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useParams, useRouter } from 'next/navigation'
@@ -100,7 +101,7 @@ export default function JobDetailPage() {
     }
     const { error } = await supabase.from('applications').insert({ job_id: id, nurse_id: userId })
     if (!error) {
-      await fetch('/api/notify-application', {
+      await authFetch('/api/notify-application', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ facilityId: job!.facilities.id, nurseId: userId, jobId: id }),

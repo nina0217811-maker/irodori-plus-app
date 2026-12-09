@@ -1,5 +1,6 @@
 'use client'
 
+import { authFetch } from '@/lib/authFetch'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -91,7 +92,7 @@ export default function NursesPage() {
     })
 
     // メール通知
-    await fetch('/api/scout-notify', {
+    await authFetch('/api/scout-notify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
