@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { notifyLine } from '@/lib/lineNotify'
+import { canUseTestMode } from '@/lib/testMode'
 import { useRouter } from 'next/navigation'
 
 type FormState = {
@@ -32,6 +33,7 @@ export default function PostJobPage() {
   const [done, setDone] = useState(false)
   const [showPolicy, setShowPolicy] = useState(false)
   const [agreed, setAgreed] = useState(false)
+  const [testMode, setTestMode] = useState(false)
   const [facilityAddress, setFacilityAddress] = useState('')
   const [lastForm, setLastForm] = useState<FormState | null>(null)
   const [form, setForm] = useState<FormState>({
@@ -150,10 +152,10 @@ export default function PostJobPage() {
 
       const insertedId = insertedJob?.[0]?.id ?? ''
       // 全体LINE通知
-      await notifyLine(`【新着求人】\n📅 ${form.work_date}\n⏰ ${form.time_from}〜${form.time_to}\n🏥 ${facilityName}（${form.facility_type}）\n📍 ${address}\n💰 ${wageLabel}${form.description ? `\n📝 ${form.description}` : ''}\n\n求人を見る👇\nhttps://irodori0305.jp/jobs`)
+      if (!(testMode && canUseTestMode(userId))) await notifyLine(`【新着求人】\n📅 ${form.work_date}\n⏰ ${form.time_from}〜${form.time_to}\n🏥 ${facilityName}（${form.facility_type}）\n📍 ${address}\n💰 ${wageLabel}${form.description ? `\n📝 ${form.description}` : ''}\n\n求人を見る👇\nhttps://irodori0305.jp/jobs`)
 
       // 希望条件マッチング通知
-      await fetch('/api/match-notify', {
+      if (!(testMode && canUseTestMode(userId))) await fetch('/api/match-notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -265,6 +267,12 @@ export default function PostJobPage() {
               <div style={{ marginTop: '12px', fontWeight: '700', marginBottom: '8px', color: '#C45A5A' }}>【違反した場合】</div>
               <div>求人掲載停止・利用停止の措置を取る場合があります</div>
             </div>
+            {canUseTestMode(userId) && (
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginBottom: '12px', background: '#FEF9C3', padding: '10px 12px', borderRadius: '8px', fontSize: '13px' }}>
+                <input type='checkbox' checked={testMode} onChange={e => setTestMode(e.target.checked)} />
+                テスト投稿（LINE・メール通知を送らない）
+              </label>
+            )}
             <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', marginBottom: '20px' }}>
               <input type='checkbox' checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ marginTop: '2px', width: '16px', height: '16px', flexShrink: 0 }} />
               <span style={{ fontSize: '13px', color: '#1A2235', lineHeight: '1.6' }}>上記のキャンセルポリシーおよび禁止事項を確認し、同意します</span>

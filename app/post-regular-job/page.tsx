@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react'
 import { supabase } from '@/lib/supabase'
 import { notifyLine } from '@/lib/lineNotify'
+import { canUseTestMode } from '@/lib/testMode'
 import { useRouter, useSearchParams } from 'next/navigation'
 
 function PostRegularJobForm() {
@@ -10,6 +11,7 @@ function PostRegularJobForm() {
   const searchParams = useSearchParams()
   const editId = searchParams.get('edit')
   const [userId, setUserId] = useState<string | null>(null)
+  const [testMode, setTestMode] = useState(false)
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
   const [planBlocked, setPlanBlocked] = useState(false)
@@ -125,7 +127,7 @@ function PostRegularJobForm() {
       : await supabase.from('regular_jobs').insert(payload)
 
     if (!error) {
-      await notifyLine(`【新着求人・${form.employment_type}】\n💼 ${form.title}\n📍 ${form.location}\n💰 ${form.salary_type} ¥${parseInt(form.salary_amount).toLocaleString()}\n⏰ ${form.work_hours}\n\n詳細はこちら👇\nhttps://irodori0305.jp/regular-jobs`)
+      if (!(testMode && canUseTestMode(userId))) await notifyLine(`【新着求人・${form.employment_type}】\n💼 ${form.title}\n📍 ${form.location}\n💰 ${form.salary_type} ¥${parseInt(form.salary_amount).toLocaleString()}\n⏰ ${form.work_hours}\n\n詳細はこちら👇\nhttps://irodori0305.jp/regular-jobs`)
       setDone(true)
     } else {
       alert('投稿に失敗しました: ' + error.message)
@@ -179,6 +181,12 @@ function PostRegularJobForm() {
       <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 24 }}>{editId ? '常勤・パート求人を編集する' : '常勤・パート求人を投稿する'}</h1>
 
       <form onSubmit={handleSubmit} style={{ background: '#fff', borderRadius: 12, padding: 28, boxShadow: '0 1px 3px rgba(0,0,0,0.06)', border: '1px solid #EDE0E0' }}>
+        {canUseTestMode(userId) && (
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginBottom: 16, background: '#FEF9C3', padding: '10px 12px', borderRadius: 8, fontSize: 13 }}>
+            <input type='checkbox' checked={testMode} onChange={e => setTestMode(e.target.checked)} />
+            テスト投稿（LINE・メール通知を送らない）
+          </label>
+        )}
         <div style={{ marginBottom: 16 }}>
           <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>求人タイトル *</label>
           <input required value={form.title} onChange={e => set('title', e.target.value)} style={inp} placeholder='例：正看護師募集・クリニック外来' />
