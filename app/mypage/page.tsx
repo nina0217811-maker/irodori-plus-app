@@ -339,33 +339,20 @@ function MyPageContent() {
                 {bankAccount?.bank_name && <span style={{ background: '#EFF6FF', color: '#1D4ED8', padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600 }}>口座登録済み</span>}
                 {(profile?.skills ?? []).map(s => <span key={s} style={{ background: C.light, color: C.dark, padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600 }}>{s}</span>)}
               </div>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: 26, fontWeight: 600, color: C.primary }}>{completionPct}%</div>
-              <div style={{ fontSize: 11, color: C.sub, marginBottom: 4 }}>完成度</div>
-              <div style={{ width: 80, height: 3, background: C.border, borderRadius: 99, overflow: 'hidden', marginLeft: 'auto' }}>
-                <div style={{ width: `${completionPct}%`, height: '100%', background: C.primary, borderRadius: 99 }} />
-              </div>
+              {nextStep && (
+                <div onClick={() => setSettingView('profile')} style={{ marginTop: 10, fontSize: 12, color: C.primary, fontWeight: 600, cursor: 'pointer' }}>
+                  次のステップ：{nextStep.label}を登録する →
+                </div>
+              )}
             </div>
           </div>
         </div>
-
-        {/* 次のステップバナー */}
-        {nextStep && (
-          <div onClick={() => setSettingView('profile')} style={{ background: '#fff', border: `0.5px solid ${C.border}`, borderRadius: 10, padding: '11px 16px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
-            <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.primary, flexShrink: 0 }} />
-            <div style={{ flex: 1, fontSize: 13, color: C.text }}>次のステップ：<span style={{ color: C.primary, fontWeight: 600 }}>{nextStep.label}</span>を登録しましょう</div>
-            <span style={{ color: C.primary, fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap' }}>登録する →</span>
-          </div>
-        )}
 
         {/* 統計 */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 16 }}>
           {[
             { label: '今月の収入', value: `¥${monthlyIncome.toLocaleString()}`, color: C.primary },
             { label: '累計収入', value: `¥${totalIncome.toLocaleString()}`, color: C.primary },
-            { label: '応募中', value: String(applications.filter(a => a.status === 'pending').length), color: C.sub },
-            { label: '採用確定', value: String(applications.filter(a => a.status === 'accepted').length), color: '#1E40AF' },
           ].map(({ label, value, color }) => (
             <div key={label} style={{ background: C.card, borderRadius: 8, border: `1px solid ${C.border}`, padding: '14px 16px' }}>
               <div style={{ fontSize: 13, color: C.sub, marginBottom: 4 }}>{label}</div>
