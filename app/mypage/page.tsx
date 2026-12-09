@@ -302,21 +302,21 @@ function MyPageContent() {
 
         {/* 次にやること */}
         {(nextShift || pendingCount > 0) && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginBottom: 12 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, padding: '10px 16px', marginBottom: 12 }}>
             {nextShift && (
-              <div style={{ background: '#fff', border: `2px solid ${C.primary}`, borderRadius: 12, padding: '16px 18px' }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: C.primary, marginBottom: 6 }}>次の勤務</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{nextShift.facility_name}</div>
-                <div style={{ fontSize: 13, color: C.sub, marginTop: 2 }}>📅 {nextShift.job_work_date}　{nextShift.job_time_from}〜{nextShift.job_time_to}</div>
-                <Link href={`/chat/${nextShift.id}`} style={{ fontSize: 12, color: C.primary, fontWeight: 600, textDecoration: 'none', marginTop: 8, display: 'inline-block' }}>チャットを開く →</Link>
-              </div>
+              <Link href={`/chat/${nextShift.id}`} style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none', color: C.text, fontSize: 13 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: C.primary, background: C.light, padding: '2px 8px', borderRadius: 99 }}>次の勤務</span>
+                <span style={{ fontWeight: 600 }}>{nextShift.facility_name}</span>
+                <span style={{ color: C.sub }}>📅 {nextShift.job_work_date} {nextShift.job_time_from}〜{nextShift.job_time_to}</span>
+                <span style={{ color: C.primary, fontWeight: 600 }}>→</span>
+              </Link>
             )}
+            {nextShift && pendingCount > 0 && <span style={{ color: C.border }}>|</span>}
             {pendingCount > 0 && (
-              <div style={{ background: '#FFF6E0', border: '2px solid #E0A030', borderRadius: 12, padding: '16px 18px' }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: '#8A5A00', marginBottom: 6 }}>返事待ちの応募</div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: '#8A5A00' }}>{pendingCount}件</div>
-                <div style={{ fontSize: 12, color: '#8A5A00', opacity: 0.8, marginTop: 2 }}>施設からの返事を待っています</div>
-              </div>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#8A5A00' }}>
+                <span style={{ fontSize: 11, fontWeight: 700, background: '#FFF6E0', padding: '2px 8px', borderRadius: 99 }}>返事待ち</span>
+                施設からの返事待ちが{pendingCount}件あります
+              </span>
             )}
           </div>
         )}
