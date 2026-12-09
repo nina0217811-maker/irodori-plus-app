@@ -24,6 +24,7 @@ export default function ChatPage() {
   const [sending, setSending] = useState(false)
   const [otherName, setOtherName] = useState('')
   const [isFacilityUser, setIsFacilityUser] = useState(false)
+  const [appStatus, setAppStatus] = useState<string>('')
   const bottomRef = useRef<HTMLDivElement>(null)
   const sendingRef = useRef(false)
   const newMessageRef = useRef('')
@@ -49,8 +50,9 @@ export default function ChatPage() {
     if (!data.user) { router.push('/login'); return }
     setUserId(data.user.id)
 
-    const { data: app } = await supabase.from('applications').select('nurse_id, job_id').eq('id', applicationId).single()
+    const { data: app } = await supabase.from('applications').select('nurse_id, job_id, status').eq('id', applicationId).single()
     if (!app) return
+    setAppStatus(app.status)
 
     const { data: job } = await supabase.from('jobs').select('facility_id').eq('id', app.job_id).single()
     const isFacility = data.user.id === job?.facility_id
@@ -206,6 +208,21 @@ export default function ChatPage() {
           <div style={{ fontSize: '12px', color: '#64748B' }}>メッセージで詳細を確認しましょう</div>
         </div>
       </div>
+
+      {appStatus === 'pending' && (
+        <div style={{
+          background: '#FFF6E0',
+          border: '1px solid #E0A030',
+          borderRadius: '8px',
+          padding: '10px 14px',
+          fontSize: '12px',
+          color: '#8A5A00',
+          marginBottom: '12px',
+          lineHeight: 1.6,
+        }}>
+          ⚠️ 採用が決まる前のやり取りです。安全のため、LINE・電話番号など個人の連絡先の交換はお控えください。
+        </div>
+      )}
 
       <div style={{
         flex: 1,
