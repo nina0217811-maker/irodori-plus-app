@@ -163,20 +163,6 @@ export default function Navbar() {
             ))}
           </div>
 
-          {/* ハンバーガーボタン（スマホのみ・CSS側で表示切替） */}
-          <button
-            onClick={() => setHamburgerOpen(o => !o)}
-            className="hamburger-btn"
-            aria-label="メニュー"
-          >
-            {user && unreadCount > 0 && (
-              <span className="hamburger-badge" />
-            )}
-            <span className={`hamburger-line ${hamburgerOpen ? 'line-top-open' : ''}`} />
-            <span className={`hamburger-line ${hamburgerOpen ? 'line-mid-open' : ''}`} />
-            <span className={`hamburger-line ${hamburgerOpen ? 'line-bot-open' : ''}`} />
-          </button>
-
           {/* PC用：未ログイン */}
           {!user ? (
             <>
@@ -194,7 +180,7 @@ export default function Navbar() {
                   <button style={{ padding: '6px 14px', background: '#E07070', border: 'none', borderRadius: '8px', color: '#fff', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>無料登録</button>
                 </Link>
               </div>
-              {/* スマホ用：未ログイン（ログイン・無料登録のみ） */}
+              {/* スマホ用：未ログイン（ログイン・無料登録＋ハンバーガー） */}
               <div className="mobile-guest-nav" style={{ display: 'none', alignItems: 'center', gap: '6px' }}>
                 <Link href="/login">
                   <button style={{ padding: '6px 10px', background: 'none', border: 'none', color: '#64748B', fontWeight: '600', fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>ログイン</button>
@@ -202,10 +188,34 @@ export default function Navbar() {
                 <Link href="/register">
                   <button style={{ padding: '6px 10px', background: '#E07070', border: 'none', borderRadius: '8px', color: '#fff', fontWeight: '600', fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>無料登録</button>
                 </Link>
+                <button
+                  onClick={() => setHamburgerOpen(o => !o)}
+                  className="hamburger-btn"
+                  aria-label="メニュー"
+                >
+                  <span className={`hamburger-line ${hamburgerOpen ? 'line-top-open' : ''}`} />
+                  <span className={`hamburger-line ${hamburgerOpen ? 'line-mid-open' : ''}`} />
+                  <span className={`hamburger-line ${hamburgerOpen ? 'line-bot-open' : ''}`} />
+                </button>
               </div>
             </>
           ) : (
-            /* PC用：アバターメニュー */
+            <>
+              {/* スマホ用：ログイン済みハンバーガー */}
+              <button
+                onClick={() => setHamburgerOpen(o => !o)}
+                className="hamburger-btn"
+                aria-label="メニュー"
+              >
+                {unreadCount > 0 && (
+                  <span className="hamburger-badge" />
+                )}
+                <span className={`hamburger-line ${hamburgerOpen ? 'line-top-open' : ''}`} />
+                <span className={`hamburger-line ${hamburgerOpen ? 'line-mid-open' : ''}`} />
+                <span className={`hamburger-line ${hamburgerOpen ? 'line-bot-open' : ''}`} />
+              </button>
+
+              {/* PC用：アバターメニュー */}
             <div style={{ position: 'relative' }} className="pc-nav">
               <div
                 onClick={() => setMenuOpen(o => !o)}
@@ -262,6 +272,7 @@ export default function Navbar() {
                 </div>
               )}
             </div>
+            </>
           )}
         </div>
       </nav>
