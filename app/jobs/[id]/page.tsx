@@ -27,7 +27,6 @@ type Job = {
     id: string
     facility_name: string
     address: string
-    phone?: string
     description?: string
     features?: string[]
     staff_count?: string
@@ -85,7 +84,7 @@ export default function JobDetailPage() {
   }
 
   const fetchJob = async () => {
-    const { data, error } = await supabase.from('jobs').select(`*, facilities (id, facility_name, address, phone, description, features, staff_count, established_year, instagram_url, video_url), hire_flow`).eq('id', id).single()
+    const { data, error } = await supabase.from('jobs').select(`*, facilities (id, facility_name, address, description, features, staff_count, established_year, instagram_url, video_url), hire_flow`).eq('id', id).single()
     if (!error && data) setJob(data)
     setLoading(false)
   }
