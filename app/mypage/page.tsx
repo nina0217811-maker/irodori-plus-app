@@ -83,6 +83,7 @@ function MyPageContent() {
   const [showPopup, setShowPopup] = useState(false)
   const [scouts, setScouts] = useState<any[]>([])
   const [nurseNames] = useState<Record<string, string>>({})
+  const [showPastApps, setShowPastApps] = useState(false)
 
   const handleDismissPopup = () => {
     localStorage.setItem('profile_popup_dismissed', new Date().toISOString())
@@ -391,50 +392,74 @@ function MyPageContent() {
             </div>
 
             {/* 応募履歴 */}
-            {mainTab === 'apps' && (
-              applications.length === 0
-                ? <div style={{ textAlign: 'center', padding: '60px 20px', color: C.sub }}>
+            {mainTab === 'apps' && (() => {
+              const activeApps = applications.filter(a => a.status === 'pending' || a.status === 'accepted')
+              const pastApps = applications.filter(a => a.status === 'rejected' || a.status === 'cancelled')
+              const renderAppCard = (app: Application) => {
+                const st = STATUS[app.status] ?? STATUS.pending
+                return (
+                  <div key={app.id} style={{ background: C.card, borderRadius: 12, border: `1px solid ${C.border}`, padding: '14px 18px', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 3 }}>{app.facility_name}</div>
+                      <div style={{ fontSize: 12, color: C.sub }}>{app.job_work_date} · {app.job_time_from}〜{app.job_time_to}</div>
+                      {(app as any).hire_flow === 'interview' ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#3C3489', background: '#EDE9FB', padding: '2px 8px', borderRadius: 99, marginTop: 4 }}>💬 面談型</span>
+                      ) : (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#9A4A36', background: '#FDF0F0', padding: '2px 8px', borderRadius: 99, marginTop: 4 }}>⚡ 即採用型</span>
+                      )}
+                      {app.job_wage > 0 && <div style={{ fontSize: 14, fontWeight: 600, color: C.primary, marginTop: 4 }}>¥{app.job_wage.toLocaleString()}</div>}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+                      <span style={{ background: st.bg, color: st.color, padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600 }}>{st.label}</span>
+                      {(app.status === 'accepted' || app.status === 'pending') && (
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                          <Link href={`/chat/${app.id}`} style={{ fontSize: 11, color: C.primary, fontWeight: 600, textDecoration: 'none' }}>チャットを開く →</Link>
+                          {app.status === 'accepted' && <button onClick={() => openGoogleCalendar(app)} style={btn('#EFF6FF', '#1D4ED8', '#BFDBFE')}>Googleカレンダー</button>}
+                        </div>
+                      )}
+                      {(app.status === 'pending' || app.status === 'accepted') && (
+                        <button onClick={() => cancelApplication(app)} disabled={cancelling === app.id} style={btn('#fff', '#ef4444', '#FCA5A5')}>
+                          {cancelling === app.id ? 'キャンセル中...' : 'キャンセル'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              }
+              if (applications.length === 0) {
+                return (
+                  <div style={{ textAlign: 'center', padding: '60px 20px', color: C.sub }}>
                     <div style={{ fontSize: 40, marginBottom: 12 }}>📋</div>
                     <div style={{ fontWeight: 600, marginBottom: 16, color: C.text }}>まだ応募した求人がありません</div>
                     <Link href="/jobs" style={{ padding: '10px 24px', background: C.primary, color: '#fff', borderRadius: 8, fontSize: 14, textDecoration: 'none', fontWeight: 600 }}>求人を探す</Link>
                   </div>
-                : <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {applications.map(app => {
-                      const st = STATUS[app.status] ?? STATUS.pending
-                      return (
-                        <div key={app.id} style={{ background: C.card, borderRadius: 12, border: `1px solid ${C.border}`, padding: '14px 18px', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 3 }}>{app.facility_name}</div>
-                            <div style={{ fontSize: 12, color: C.sub }}>{app.job_work_date} · {app.job_time_from}〜{app.job_time_to}</div>
-                    {(app as any).hire_flow === 'interview' ? (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#3C3489', background: '#EDE9FB', padding: '2px 8px', borderRadius: 99, marginTop: 4 }}>💬 面談型</span>
-                    ) : (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#9A4A36', background: '#FDF0F0', padding: '2px 8px', borderRadius: 99, marginTop: 4 }}>⚡ 即採用型</span>
-                    )}
-                            {app.job_wage > 0 && <div style={{ fontSize: 14, fontWeight: 600, color: C.primary, marginTop: 4 }}>¥{app.job_wage.toLocaleString()}</div>}
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
-                            <span style={{ background: st.bg, color: st.color, padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600 }}>{st.label}</span>
-                            {app.status === 'accepted' && (
-                              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                                <Link href={`/chat/${app.id}`} style={{ fontSize: 11, color: C.primary, fontWeight: 600, textDecoration: 'none' }}>チャットを開く →</Link>
-                                <button onClick={() => openGoogleCalendar(app)} style={btn('#EFF6FF', '#1D4ED8', '#BFDBFE')}>Googleカレンダー</button>
-                              </div>
-                            )}
-                            {app.status === 'pending' && (app as any).hire_flow === 'interview' && (
-                              <Link href={`/chat/${app.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#3C3489', fontWeight: 600, textDecoration: 'none', background: '#EDE9FB', padding: '4px 10px', borderRadius: 99 }}>💬 面談チャットを開く →</Link>
-                            )}
-                            {(app.status === 'pending' || app.status === 'accepted') && (
-                              <button onClick={() => cancelApplication(app)} disabled={cancelling === app.id} style={btn('#fff', '#ef4444', '#FCA5A5')}>
-                                {cancelling === app.id ? 'キャンセル中...' : 'キャンセル'}
-                              </button>
-                            )}
-                          </div>
+                )
+              }
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {activeApps.length === 0 && (
+                    <div style={{ textAlign: 'center', padding: '32px 20px', color: C.sub, fontSize: 13 }}>進行中の応募はありません</div>
+                  )}
+                  {activeApps.map(renderAppCard)}
+                  {pastApps.length > 0 && (
+                    <div style={{ marginTop: 8 }}>
+                      <button
+                        onClick={() => setShowPastApps(v => !v)}
+                        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: '#F1F5F9', border: 'none', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', marginBottom: showPastApps ? 8 : 0 }}
+                      >
+                        <span style={{ fontSize: 13, fontWeight: 600, color: C.sub }}>見送り・キャンセル済み（{pastApps.length}件）</span>
+                        <span style={{ fontSize: 12, color: '#94A3B8' }}>{showPastApps ? '▲ 閉じる' : '▼ 表示する'}</span>
+                      </button>
+                      {showPastApps && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: 0.75 }}>
+                          {pastApps.map(renderAppCard)}
                         </div>
-                      )
-                    })}
-                  </div>
-            )}
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
 
             {/* カレンダー */}
             {mainTab === 'calendar' && (
