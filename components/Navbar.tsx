@@ -164,20 +164,18 @@ export default function Navbar() {
           </div>
 
           {/* ハンバーガーボタン（スマホのみ・CSS側で表示切替） */}
-          {user && (
-            <button
-              onClick={() => setHamburgerOpen(o => !o)}
-              className="hamburger-btn"
-              aria-label="メニュー"
-            >
-              {unreadCount > 0 && (
-                <span className="hamburger-badge" />
-              )}
-              <span className={`hamburger-line ${hamburgerOpen ? 'line-top-open' : ''}`} />
-              <span className={`hamburger-line ${hamburgerOpen ? 'line-mid-open' : ''}`} />
-              <span className={`hamburger-line ${hamburgerOpen ? 'line-bot-open' : ''}`} />
-            </button>
-          )}
+          <button
+            onClick={() => setHamburgerOpen(o => !o)}
+            className="hamburger-btn"
+            aria-label="メニュー"
+          >
+            {user && unreadCount > 0 && (
+              <span className="hamburger-badge" />
+            )}
+            <span className={`hamburger-line ${hamburgerOpen ? 'line-top-open' : ''}`} />
+            <span className={`hamburger-line ${hamburgerOpen ? 'line-mid-open' : ''}`} />
+            <span className={`hamburger-line ${hamburgerOpen ? 'line-bot-open' : ''}`} />
+          </button>
 
           {/* PC用：未ログイン */}
           {!user ? (
@@ -291,37 +289,63 @@ export default function Navbar() {
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {links.map(l => (
-            <div
-              key={l.href}
-              onClick={() => { router.push(l.href); setHamburgerOpen(false) }}
-              style={{
-                padding: '14px 16px', borderRadius: 10,
-                background: pathname === l.href ? '#FDF0F0' : 'transparent',
-                color: pathname === l.href ? '#E07070' : '#1A2235',
-                fontWeight: pathname === l.href ? 700 : 500,
-                fontSize: 15, cursor: 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              }}
-            >
-              <span>{l.label === 'チャット' ? '💬 チャット' : l.label}</span>
-              {l.showBadge && unreadCount > 0 && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '20px', height: '20px', borderRadius: '10px', background: '#E07070', color: '#fff', fontSize: '12px', fontWeight: '700', padding: '0 5px' }}>
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
-              )}
-            </div>
-          ))}
-          <div style={{ height: '1px', background: '#EDE0E0', margin: '8px 0' }} />
-          <div style={{ padding: '8px 16px', fontSize: 13, color: '#64748B' }}>
-            {role === 'nurse' ? '👩‍⚕️ 看護師' : '🏥 施設'}
-          </div>
-          <div
-            onClick={handleLogout}
-            style={{ padding: '14px 16px', borderRadius: 10, color: '#EF4444', fontWeight: 500, fontSize: 15, cursor: 'pointer' }}
-          >
-            ログアウト
-          </div>
+          {user ? (
+            <>
+              {links.map(l => (
+                <div
+                  key={l.href}
+                  onClick={() => { router.push(l.href); setHamburgerOpen(false) }}
+                  style={{
+                    padding: '14px 16px', borderRadius: 10,
+                    background: pathname === l.href ? '#FDF0F0' : 'transparent',
+                    color: pathname === l.href ? '#E07070' : '#1A2235',
+                    fontWeight: pathname === l.href ? 700 : 500,
+                    fontSize: 15, cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  }}
+                >
+                  <span>{l.label === 'チャット' ? '💬 チャット' : l.label}</span>
+                  {l.showBadge && unreadCount > 0 && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '20px', height: '20px', borderRadius: '10px', background: '#E07070', color: '#fff', fontSize: '12px', fontWeight: '700', padding: '0 5px' }}>
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </div>
+              ))}
+              <div style={{ height: '1px', background: '#EDE0E0', margin: '8px 0' }} />
+              <div style={{ padding: '8px 16px', fontSize: 13, color: '#64748B' }}>
+                {role === 'nurse' ? '👩‍⚕️ 看護師' : '🏥 施設'}
+              </div>
+              <div
+                onClick={handleLogout}
+                style={{ padding: '14px 16px', borderRadius: 10, color: '#EF4444', fontWeight: 500, fontSize: 15, cursor: 'pointer' }}
+              >
+                ログアウト
+              </div>
+            </>
+          ) : (
+            <>
+              {[
+                { label: '施設の方へ', href: '/for-facility' },
+                { label: '資料請求', href: '/contact' },
+                { label: 'ガイド', href: '/guide' },
+              ].map(l => (
+                <div
+                  key={l.href}
+                  onClick={() => { router.push(l.href); setHamburgerOpen(false) }}
+                  style={{
+                    padding: '14px 16px', borderRadius: 10,
+                    background: pathname === l.href ? '#FDF0F0' : 'transparent',
+                    color: pathname === l.href ? '#E07070' : '#1A2235',
+                    fontWeight: pathname === l.href ? 700 : 500,
+                    fontSize: 15, cursor: 'pointer',
+                  }}
+                >
+                  {l.label}
+                </div>
+              ))}
+            </>
+          )}
         </div>
       </div>
 
