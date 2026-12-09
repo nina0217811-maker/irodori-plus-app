@@ -99,8 +99,16 @@ export default function JobDetailPage() {
       setApplying(false)
       return
     }
-    const { error } = await supabase.from('applications').insert({ job_id: id, nurse_id: userId })
+    const { data: newApp, error } = await supabase.from('applications').insert({ job_id: id, nurse_id: userId }).select('id').single()
     if (!error) {
+      if (newApp?.id) {
+        const wageLabel = job!.wage_type === 'hourly' ? `時給 ¥${job!.wage_amount?.toLocaleString()}` : `日給 ¥${job!.wage_amount?.toLocaleString()}`
+        await supabase.from('messages').insert({
+          application_id: newApp.id,
+          sender_id: userId,
+          body: `📩 応募が完了しました\n施設：${job!.facilities.facility_name}\n求人：${job!.work_date} ${job!.time_from}〜${job!.time_to}（${wageLabel}）\n施設からの返信をお待ちください。`,
+        })
+      }
       const res = await authFetch('/api/notify-application', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
