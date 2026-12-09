@@ -132,16 +132,17 @@ export default function DashboardPage() {
   const handleCancelPlan = async () => {
     if (!cancelReason || !userId) return
     setCanceling(true)
+    const { data: { session } } = await supabase.auth.getSession()
     const res = await fetch('/api/cancel-plan', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ facilityId: userId, reason: cancelReason, detail: cancelDetail }),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
+      body: JSON.stringify({ reason: cancelReason, detail: cancelDetail }),
     })
     if (res.ok) {
       setShowCancelModal(false)
       setCancelReason('')
       setCancelDetail('')
-      alert('解約申請を受け付けました。現在の契約期間終了後に解約されます。')
+      alert('解約申請を受け付けました。運営より確認のご連絡をいたします。')
       fetchData()
     } else {
       alert('解約処理に失敗しました。お手数ですが info@irodori0305.jp までご連絡ください。')
