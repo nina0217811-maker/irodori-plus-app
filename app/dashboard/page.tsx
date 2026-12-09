@@ -727,9 +727,15 @@ export default function DashboardPage() {
           <div style={{ fontWeight: '600', marginBottom: '8px' }}>まだ求人がありません</div>
           <button onClick={() => router.push('/post-job')} style={{ padding: '10px 24px', background: '#E07070', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: '600', cursor: 'pointer', marginTop: '8px', fontFamily: 'inherit' }}>最初の求人を投稿する</button>
         </div>
+      ) : openJobs.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '32px', background: '#fff', borderRadius: '12px', border: '0.5px solid #EDE0E0', color: '#64748B', marginBottom: '24px' }}>
+          <div style={{ fontWeight: '600', marginBottom: '8px' }}>現在掲載中の求人はありません</div>
+          <div style={{ fontSize: '12px', marginBottom: '14px' }}>過去の求人は下の「過去の求人」から確認できます</div>
+          <button onClick={() => router.push('/post-job')} style={{ padding: '9px 22px', background: '#E07070', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit' }}>＋ 求人を投稿する</button>
+        </div>
       ) : (
         <div style={{ marginBottom: '28px' }}>
-          {jobs.map(job => {
+          {openJobs.map(job => {
             const wageLabel = (job.wage_type === 'hourly' ? '時給' : '日給') + ` ¥${job.wage_amount?.toLocaleString()}`
             const statusLabel = job.status === 'open' ? '掲載中' : job.status === 'filled' ? '満員' : '終了'
             const borderLeft = job.status === 'open' ? '3px solid #E07070' : job.status === 'filled' ? '3px solid #7F77DD' : '3px solid #CBD5E1'
