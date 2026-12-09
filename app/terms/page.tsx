@@ -15,7 +15,7 @@ export default function TermsPage() {
       </section>
       <section style={{ marginBottom: '40px' }}>
         <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #EDE0E0' }}>第3条（料金・支払い）</h2>
-        <p>看護師の利用は無料です。施設利用者は月額¥10,000（税込）の掲載プランをご利用いただけます。料金は前払いとし、Stripeを通じてクレジットカードにて決済されます。</p>
+        <p>看護師の利用は無料です。施設利用者は月額¥11,000（税込）の掲載プランをご利用いただけます。料金は前払いとし、Stripeを通じてクレジットカードにて決済されます。</p>
       </section>
       <section style={{ marginBottom: '40px' }}>
         <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '16px', paddingBottom: '8px', borderBottom: '2px solid #EDE0E0' }}>第4条（禁止事項）</h2>

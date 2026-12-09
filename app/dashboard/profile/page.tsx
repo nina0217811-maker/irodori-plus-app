@@ -40,11 +40,7 @@ export default function FacilityProfilePage() {
       if (!user) { router.push('/login'); return }
       setUserId(user.id)
 
-      const { data } = await supabase
-        .from('facilities')
-        .select('facility_name, facility_type, address, phone, description, features, staff_count, established_year, instagram_url, photos, video_url')
-        .eq('id', user.id)
-        .single()
+      const { data } = await supabase.rpc('my_facility').single<any>()
 
       if (data) {
         setForm({

@@ -77,7 +77,7 @@ export default function PostJobPage() {
     const checkPlan = async () => {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.push('/login'); return }
-      const { data: facility } = await supabase.from('facilities').select('plan_status, is_subscribed').eq('id', user.id).maybeSingle()
+      const { data: facility } = await supabase.rpc('my_facility').maybeSingle<any>()
       if (!facility || (facility.plan_status !== 'active' && !facility.is_subscribed)) {
         setIsSubscribed(false)
         setShowPlanModal(true)

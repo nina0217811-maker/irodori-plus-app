@@ -195,11 +195,7 @@ export default function DashboardPage() {
     if (!userData.user) { router.push('/login'); return }
     setUserId(userData.user.id)
 
-    const { data: facility } = await supabase
-      .from('facilities')
-      .select('facility_name, plan_status, is_subscribed, subscription_plan, allow_regular_jobs, created_at')
-      .eq('id', userData.user.id)
-      .single()
+    const { data: facility } = await supabase.rpc('my_facility').single<any>()
 
     if (facility) {
       setFacilityName(facility.facility_name)

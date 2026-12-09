@@ -40,11 +40,7 @@ function PostRegularJobForm() {
       setUserId(data.user.id)
 
       if (!editId) {
-        const { data: facility } = await supabase
-          .from('facilities')
-          .select('subscription_plan, plan_status, created_at, allow_regular_jobs')
-          .eq('id', data.user.id)
-          .maybeSingle()
+        const { data: facility } = await supabase.rpc('my_facility').maybeSingle<any>()
 
         if (facility) {
           // allow_regular_jobs が true なら問答無用で通す（モニター・特別契約施設）

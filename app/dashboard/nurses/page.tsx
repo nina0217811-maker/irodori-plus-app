@@ -49,7 +49,7 @@ export default function NursesPage() {
       if (!user) { router.push('/login'); return }
       setUserId(user.id)
 
-      const { data: facility } = await supabase.from('facilities').select('plan_status, is_subscribed, subscription_plan').eq('id', user.id).maybeSingle()
+      const { data: facility } = await supabase.rpc('my_facility').maybeSingle<any>()
       const planStatus = facility?.plan_status
       const subPlan = facility?.subscription_plan ?? 'ume'
       if (planStatus === 'active') {
