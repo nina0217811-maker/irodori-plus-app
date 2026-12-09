@@ -198,18 +198,20 @@ export default function ChatsPage() {
                     <div style={{ fontSize: 13, color: room.unread ? '#C45A5A' : C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: room.unread ? 600 : 400 }}>
                       {room.last_message.length > 40 ? room.last_message.slice(0, 40) + '...' : room.last_message}
                     </div>
-                    <div style={{ fontSize: 11, color: C.sub, marginTop: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ fontSize: 12, color: C.sub, marginTop: 4, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <span style={{
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: 700,
-                        padding: '1px 7px',
-                        borderRadius: 10,
-                        background: room.status === 'accepted' ? '#D1FAE5' : '#FEF3C7',
-                        color: room.status === 'accepted' ? '#065F46' : '#92400E',
+                        padding: '3px 11px',
+                        borderRadius: 20,
+                        border: `1.5px solid ${room.status === 'accepted' ? '#6BAF92' : '#E0A030'}`,
+                        background: room.status === 'accepted' ? '#E8F8EF' : '#FFF6E0',
+                        color: room.status === 'accepted' ? '#1B6E45' : '#8A5A00',
+                        whiteSpace: 'nowrap',
                       }}>
-                        {room.status === 'accepted' ? '採用済み' : '応募中'}
+                        {room.status === 'accepted' ? '✓ 採用済み' : '● 応募中'}
                       </span>
-                      📅 {room.job_work_date}　💰 ¥{room.job_wage?.toLocaleString()}
+                      <span>📅 {room.job_work_date}　💰 ¥{room.job_wage?.toLocaleString()}</span>
                     </div>
                   </div>
                 </div>

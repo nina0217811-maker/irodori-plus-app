@@ -289,6 +289,11 @@ export default function DashboardPage() {
   const openJobs = jobs.filter(j => j.status === 'open')
   const pastJobs = jobs.filter(j => j.status === 'filled' || j.status === 'closed')
   const acceptedTotal = jobs.reduce((sum, j) => sum + (j.applications?.filter(a => a.status === 'accepted').length || 0), 0)
+  const needsReplyTotal = jobs.reduce((sum, j) => {
+    const hasAccepted = (j.applications ?? []).some((a: any) => a.status === 'accepted')
+    if (hasAccepted) return sum
+    return sum + (j.applications?.filter((a: any) => a.status === 'pending').length || 0)
+  }, 0)
 
   const modalBase: React.CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }
   const modalBox: React.CSSProperties = { background: '#fff', borderRadius: '16px', padding: '28px', maxWidth: '440px', width: '100%', maxHeight: '90vh', overflowY: 'auto' }
@@ -672,6 +677,36 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* ===== 要返信バナー ===== */}
+      {needsReplyTotal > 0 && (
+        <div
+          onClick={() => {
+            const next: { [jobId: string]: boolean } = { ...expandedApps }
+            jobs.forEach(j => {
+              const hasAccepted = (j.applications ?? []).some((a: any) => a.status === 'accepted')
+              const pendingCount = j.applications?.filter((a: any) => a.status === 'pending').length || 0
+              if (!hasAccepted && pendingCount > 0) next[j.id] = true
+            })
+            setExpandedApps(next)
+            document.getElementById('job-list')?.scrollIntoView({ behavior: 'smooth' })
+          }}
+          style={{
+            display: 'flex', alignItems: 'center', gap: '12px',
+            background: '#FDF0F0', border: '1.5px solid #E07070', borderRadius: '12px',
+            padding: '16px 20px', marginBottom: '16px', cursor: 'pointer',
+          }}
+        >
+          <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#E07070', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 700, flexShrink: 0 }}>
+            {needsReplyTotal}
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: '15px', fontWeight: 700, color: '#991B1B' }}>返事が必要な応募者が{needsReplyTotal}人います</div>
+            <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>タップすると該当の求人を開きます</div>
+          </div>
+          <span style={{ color: '#991B1B', fontSize: '20px' }}>→</span>
+        </div>
+      )}
+
       {/* ===== 統計 ===== */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '20px' }}>
         {[['掲載中の求人', openJobs.length], ['総応募者数', totalApplicants], ['採用確定', acceptedTotal]].map(([l, v]) => (
@@ -683,7 +718,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ===== 単発求人リスト ===== */}
-      <div style={{ fontSize: '14px', fontWeight: '600', marginBottom: '12px' }}>掲載中の求人</div>
+      <div id="job-list" style={{ fontSize: '14px', fontWeight: '600', marginBottom: '12px' }}>掲載中の求人</div>
       {loading ? (
         <div style={{ textAlign: 'center', padding: '40px', color: '#64748B' }}>読み込み中...</div>
       ) : jobs.length === 0 ? (

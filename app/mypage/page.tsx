@@ -220,6 +220,12 @@ function MyPageContent() {
 
   const nextStep = completionSteps.find(s => !s.done)
 
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const nextShift = applications
+    .filter(a => a.status === 'accepted' && a.job_work_date >= todayStr)
+    .sort((a, b) => a.job_work_date.localeCompare(b.job_work_date))[0]
+  const pendingCount = applications.filter(a => a.status === 'pending').length
+
   const inp: React.CSSProperties = { width: '100%', padding: '10px 12px', border: `1.5px solid ${C.border}`, borderRadius: 8, fontSize: 14, boxSizing: 'border-box', background: '#fff', fontFamily: 'inherit' }
   const btn = (bg: string, color: string, border: string) => ({ fontSize: '12px', padding: '5px 12px', borderRadius: '6px', border: `1px solid ${border}`, background: bg, color, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' } as React.CSSProperties)
 
@@ -292,6 +298,27 @@ function MyPageContent() {
       )}
 
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '28px 20px' }}>
+
+        {/* 次にやること */}
+        {(nextShift || pendingCount > 0) && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginBottom: 12 }}>
+            {nextShift && (
+              <div style={{ background: '#fff', border: `2px solid ${C.primary}`, borderRadius: 12, padding: '16px 18px' }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: C.primary, marginBottom: 6 }}>次の勤務</div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{nextShift.facility_name}</div>
+                <div style={{ fontSize: 13, color: C.sub, marginTop: 2 }}>📅 {nextShift.job_work_date}　{nextShift.job_time_from}〜{nextShift.job_time_to}</div>
+                <Link href={`/chat/${nextShift.id}`} style={{ fontSize: 12, color: C.primary, fontWeight: 600, textDecoration: 'none', marginTop: 8, display: 'inline-block' }}>チャットを開く →</Link>
+              </div>
+            )}
+            {pendingCount > 0 && (
+              <div style={{ background: '#FFF6E0', border: '2px solid #E0A030', borderRadius: 12, padding: '16px 18px' }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#8A5A00', marginBottom: 6 }}>返事待ちの応募</div>
+                <div style={{ fontSize: 20, fontWeight: 700, color: '#8A5A00' }}>{pendingCount}件</div>
+                <div style={{ fontSize: 12, color: '#8A5A00', opacity: 0.8, marginTop: 2 }}>施設からの返事を待っています</div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* プロフィールヘッダー */}
         <div style={{ background: C.card, borderRadius: 12, border: `1px solid ${C.border}`, padding: '20px 24px', marginBottom: 10 }}>
