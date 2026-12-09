@@ -155,6 +155,13 @@ function MyPageContent() {
         setScouts(scoutData.map((s: any) => ({ ...s, facility_name: fMap[s.facility_id] ?? '—' })))
       }
 
+      // 直接プロフィール編集を開く（求人応募時の免許証提出導線など）
+      if (searchParams.get('edit') === 'profile') {
+        setSettingView('profile')
+        setLoading(false)
+        return
+      }
+
       // ポップアップ判定
       const isComplete = !!(np?.name && np?.license && np?.areas?.length > 0 && np?.skills?.length > 0 && np?.license_url)
       if (!isComplete) {
@@ -238,7 +245,7 @@ function MyPageContent() {
       <div style={{ background: C.bg, minHeight: '100vh', padding: '24px 20px' }}>
         <div style={{ maxWidth: 640, margin: '0 auto' }}>
           <button onClick={() => setSettingView(null)} style={{ background: 'none', border: 'none', color: C.sub, fontSize: 13, cursor: 'pointer', marginBottom: 20, padding: 0 }}>← マイページに戻る</button>
-          {settingView === 'profile' && <ProfileForm userId={userId} initial={profile} initialBank={bankAccount} onSaved={(p, b) => { setProfile(p); if (b) setBankAccount(b); setSettingView(null) }} />}
+          {settingView === 'profile' && <ProfileForm userId={userId} initial={profile} initialBank={bankAccount} hasBeenHired={applications.some(a => a.status === 'accepted')} onSaved={(p, b) => { setProfile(p); if (b) setBankAccount(b); setSettingView(null) }} />}
           {settingView === 'pref' && <PreferenceForm userId={userId} />}
           {settingView === 'email' && <EmailChangeForm />}
           {settingView === 'tax' && (
@@ -593,8 +600,8 @@ function MyPageContent() {
   )
 }
 
-function ProfileForm({ userId, initial, initialBank, onSaved }: {
-  userId: string; initial: Profile | null; initialBank: BankAccount | null
+function ProfileForm({ userId, initial, initialBank, hasBeenHired, onSaved }: {
+  userId: string; initial: Profile | null; initialBank: BankAccount | null; hasBeenHired: boolean
   onSaved: (p: Profile, b?: BankAccount) => void
 }) {
   const [name, setName] = useState(initial?.name ?? '')
@@ -686,18 +693,25 @@ function ProfileForm({ userId, initial, initialBank, onSaved }: {
         </button>
       </div>
 
-      <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #EDE0E0', padding: '24px 28px' }}>
-        <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>振込口座情報</h2>
-        <p style={{ fontSize: 13, color: '#64748B', marginBottom: 20 }}>給与振込に使用する口座を登録してください</p>
-        <div style={{ marginBottom: 14 }}>{label('銀行名')}<input value={bankName} onChange={e => setBankName(e.target.value)} style={inp} placeholder="○○銀行" /></div>
-        <div style={{ marginBottom: 14 }}>{label('支店名')}<input value={branchName} onChange={e => setBranchName(e.target.value)} style={inp} placeholder="那覇支店" /></div>
-        <div style={{ marginBottom: 14 }}>{label('口座種別')}<select value={accountType} onChange={e => setAccountType(e.target.value)} style={inp}><option value="普通">普通</option><option value="当座">当座</option></select></div>
-        <div style={{ marginBottom: 14 }}>{label('口座番号')}<input value={accountNumber} onChange={e => setAccountNumber(e.target.value)} style={inp} placeholder="1234567" maxLength={8} /></div>
-        <div style={{ marginBottom: 20 }}>{label('口座名義（カタカナ）')}<input value={accountHolder} onChange={e => setAccountHolder(e.target.value)} style={inp} placeholder="タナカ ミナミ" /></div>
-        <button onClick={saveBank} disabled={bankSaving} style={{ width: '100%', padding: 12, borderRadius: 8, border: 'none', background: bankDone ? '#6BAF92' : '#E07070', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' }}>
-          {bankSaving ? '保存中...' : bankDone ? '保存しました！' : '口座情報を保存する'}
-        </button>
-      </div>
+      {hasBeenHired || initialBank?.bank_name ? (
+        <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #EDE0E0', padding: '24px 28px' }}>
+          <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>振込口座情報</h2>
+          <p style={{ fontSize: 13, color: '#64748B', marginBottom: 20 }}>給与振込に使用する口座を登録してください</p>
+          <div style={{ marginBottom: 14 }}>{label('銀行名')}<input value={bankName} onChange={e => setBankName(e.target.value)} style={inp} placeholder="○○銀行" /></div>
+          <div style={{ marginBottom: 14 }}>{label('支店名')}<input value={branchName} onChange={e => setBranchName(e.target.value)} style={inp} placeholder="那覇支店" /></div>
+          <div style={{ marginBottom: 14 }}>{label('口座種別')}<select value={accountType} onChange={e => setAccountType(e.target.value)} style={inp}><option value="普通">普通</option><option value="当座">当座</option></select></div>
+          <div style={{ marginBottom: 14 }}>{label('口座番号')}<input value={accountNumber} onChange={e => setAccountNumber(e.target.value)} style={inp} placeholder="1234567" maxLength={8} /></div>
+          <div style={{ marginBottom: 20 }}>{label('口座名義（カタカナ）')}<input value={accountHolder} onChange={e => setAccountHolder(e.target.value)} style={inp} placeholder="タナカ ミナミ" /></div>
+          <button onClick={saveBank} disabled={bankSaving} style={{ width: '100%', padding: 12, borderRadius: 8, border: 'none', background: bankDone ? '#6BAF92' : '#E07070', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' }}>
+            {bankSaving ? '保存中...' : bankDone ? '保存しました！' : '口座情報を保存する'}
+          </button>
+        </div>
+      ) : (
+        <div style={{ background: '#FBF7F7', borderRadius: 12, border: '1px dashed #EDE0E0', padding: '20px 24px', textAlign: 'center' }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: '#64748B', marginBottom: 4 }}>振込口座情報</div>
+          <div style={{ fontSize: 12, color: '#94A3B8' }}>採用が決まったら、ここから登録できるようになります</div>
+        </div>
+      )}
     </div>
   )
 }

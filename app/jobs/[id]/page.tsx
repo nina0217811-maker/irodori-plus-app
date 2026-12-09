@@ -63,6 +63,7 @@ export default function JobDetailPage() {
   const [message, setMessage] = useState('')
   const [showConfirm, setShowConfirm] = useState(false)
   const [agreedPolicy, setAgreedPolicy] = useState(false)
+  const [hasLicense, setHasLicense] = useState<boolean | null>(null)
 
   useEffect(() => {
     fetchJob()
@@ -76,7 +77,11 @@ export default function JobDetailPage() {
     const { data: facility } = await supabase.from('facilities').select('id').eq('id', data.user.id).maybeSingle()
     const userRole = facility ? 'facility' : 'nurse'
     setRole(userRole)
-    if (userRole === 'nurse') checkApplied(data.user.id)
+    if (userRole === 'nurse') {
+      checkApplied(data.user.id)
+      const { data: np } = await supabase.from('nurse_profiles').select('license_url').eq('id', data.user.id).maybeSingle()
+      setHasLicense(!!np?.license_url)
+    }
   }
 
   const checkApplied = async (uid: string) => {
@@ -222,6 +227,20 @@ export default function JobDetailPage() {
         </div>
       )
     }
+    if (hasLicense === false) {
+      return (
+        <div style={{ background: '#FFF6E0', border: '1px solid #E0A030', borderRadius: '10px', padding: '14px 16px' }}>
+          <div style={{ fontSize: '13px', fontWeight: '600', color: '#8A5A00', marginBottom: '6px' }}>応募には看護師免許証の提出が必要です</div>
+          <div style={{ fontSize: '12px', color: '#8A5A00', marginBottom: '12px', lineHeight: '1.6' }}>施設に安心して採用してもらうため、応募前に免許証の提出をお願いしています</div>
+          <button
+            onClick={() => router.push('/mypage?edit=profile')}
+            style={{ width: '100%', padding: '12px', background: '#E0A030', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' }}
+          >
+            免許証を提出する
+          </button>
+        </div>
+      )
+    }
     return (
       <button
         onClick={() => setShowConfirm(true)}
@@ -292,10 +311,10 @@ export default function JobDetailPage() {
             </div>
             {!isFilled && !applied && role !== 'facility' && (
               <button
-                onClick={() => setShowConfirm(true)}
-                style={{ background: C.primary, color: '#fff', fontSize: '13px', fontWeight: '600', padding: '10px 18px', borderRadius: '10px', border: 'none', cursor: 'pointer' }}
+                onClick={() => hasLicense === false ? router.push('/mypage?edit=profile') : setShowConfirm(true)}
+                style={{ background: hasLicense === false ? '#E0A030' : C.primary, color: '#fff', fontSize: '13px', fontWeight: '600', padding: '10px 18px', borderRadius: '10px', border: 'none', cursor: 'pointer' }}
               >
-                応募する
+                {hasLicense === false ? '免許証を提出する' : '応募する'}
               </button>
             )}
           </div>
