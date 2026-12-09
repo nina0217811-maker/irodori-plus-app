@@ -118,7 +118,7 @@ export default function JobDetailPage() {
       setMessage('応募しました！確認メールをお送りしました。施設からの連絡をお待ちください。')
       try {
         const j = await res.json()
-        if (j.hireFlow === 'interview' && j.applicationId) {
+        if (j.applicationId) {
           router.push(`/chat/${j.applicationId}`)
           return
         }
