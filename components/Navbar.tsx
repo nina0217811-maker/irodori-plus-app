@@ -128,7 +128,7 @@ export default function Navbar() {
           gap: '20px',
         }}>
           <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
-            <img src="/logo.jpg" alt="irodori+" style={{ height: '68px', width: 'auto' }} />
+            <img src="/logo.jpg" alt="irodori+" className="logo-img" style={{ height: '68px', width: 'auto' }} />
           </Link>
 
           <div style={{ flex: 1 }} />
@@ -181,20 +181,31 @@ export default function Navbar() {
 
           {/* PC用：未ログイン */}
           {!user ? (
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <Link href="/for-facility">
-                <button style={{ padding: '6px 14px', background: 'none', border: 'none', color: '#64748B', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>施設の方へ</button>
-              </Link>
-              <Link href="/contact">
-                <button style={{ padding: '6px 14px', background: 'none', border: '1px solid #EDE0E0', borderRadius: '8px', color: '#64748B', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>資料請求</button>
-              </Link>
-              <Link href="/login">
-                <button style={{ padding: '6px 14px', background: 'none', border: 'none', color: '#64748B', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>ログイン</button>
-              </Link>
-              <Link href="/register">
-                <button style={{ padding: '6px 14px', background: '#E07070', border: 'none', borderRadius: '8px', color: '#fff', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>無料登録</button>
-              </Link>
-            </div>
+            <>
+              <div className="pc-nav" style={{ display: 'flex', gap: '8px' }}>
+                <Link href="/for-facility">
+                  <button style={{ padding: '6px 14px', background: 'none', border: 'none', color: '#64748B', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>施設の方へ</button>
+                </Link>
+                <Link href="/contact">
+                  <button style={{ padding: '6px 14px', background: 'none', border: '1px solid #EDE0E0', borderRadius: '8px', color: '#64748B', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>資料請求</button>
+                </Link>
+                <Link href="/login">
+                  <button style={{ padding: '6px 14px', background: 'none', border: 'none', color: '#64748B', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>ログイン</button>
+                </Link>
+                <Link href="/register">
+                  <button style={{ padding: '6px 14px', background: '#E07070', border: 'none', borderRadius: '8px', color: '#fff', fontWeight: '600', fontSize: '13px', cursor: 'pointer' }}>無料登録</button>
+                </Link>
+              </div>
+              {/* スマホ用：未ログイン（ログイン・無料登録のみ） */}
+              <div className="mobile-guest-nav" style={{ display: 'none', alignItems: 'center', gap: '6px' }}>
+                <Link href="/login">
+                  <button style={{ padding: '6px 10px', background: 'none', border: 'none', color: '#64748B', fontWeight: '600', fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>ログイン</button>
+                </Link>
+                <Link href="/register">
+                  <button style={{ padding: '6px 10px', background: '#E07070', border: 'none', borderRadius: '8px', color: '#fff', fontWeight: '600', fontSize: '12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>無料登録</button>
+                </Link>
+              </div>
+            </>
           ) : (
             /* PC用：アバターメニュー */
             <div style={{ position: 'relative' }} className="pc-nav">
@@ -364,9 +375,13 @@ export default function Navbar() {
           .pc-nav { display: none !important; }
           .hamburger-btn { display: flex !important; }
           .hamburger-menu { display: block !important; }
+          .mobile-guest-nav { display: flex !important; }
         }
         @media print {
           nav { display: none !important; }
+        }
+        @media (max-width: 420px) {
+          nav .logo-img { height: 44px !important; }
         }
       `}</style>
     </>
