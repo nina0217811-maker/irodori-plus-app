@@ -14,6 +14,7 @@ type ChatRoom = {
   job_work_date: string
   job_wage: number
   unread: boolean
+  status: 'pending' | 'accepted'
 }
 
 const C = { primary: '#E07070', dark: '#C45A5A', light: '#FDF0F0', bg: '#FBF7F7', card: '#FFFFFF', border: '#EDE0E0', sub: '#64748B' }
@@ -46,7 +47,7 @@ export default function ChatsPage() {
             .from('applications')
             .select('id, status, nurse_id, job_id')
             .in('job_id', jobIds)
-            .eq('status', 'accepted')
+            .in('status', ['pending', 'accepted'])
           apps = data ?? []
         }
       } else {
@@ -54,7 +55,7 @@ export default function ChatsPage() {
           .from('applications')
           .select('id, status, nurse_id, job_id')
           .eq('nurse_id', user.id)
-          .eq('status', 'accepted')
+          .in('status', ['pending', 'accepted'])
         apps = data ?? []
       }
 
@@ -105,6 +106,7 @@ export default function ChatsPage() {
           job_work_date: job?.work_date ?? '',
           job_wage: job?.wage_amount ?? 0,
           unread: isUnread,
+          status: app.status,
         })
       }
 
@@ -132,7 +134,7 @@ export default function ChatsPage() {
           <div style={{ textAlign: 'center', padding: 60, background: C.card, borderRadius: 12, border: `1px solid ${C.border}`, color: C.sub }}>
             <div style={{ fontSize: 48, marginBottom: 16 }}>💬</div>
             <div style={{ fontWeight: 600, marginBottom: 8 }}>チャットはありません</div>
-            <div style={{ fontSize: 13 }}>採用確定後にチャットが開始されます</div>
+            <div style={{ fontSize: 13 }}>応募するとチャットが始まります</div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -196,7 +198,17 @@ export default function ChatsPage() {
                     <div style={{ fontSize: 13, color: room.unread ? '#C45A5A' : C.sub, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: room.unread ? 600 : 400 }}>
                       {room.last_message.length > 40 ? room.last_message.slice(0, 40) + '...' : room.last_message}
                     </div>
-                    <div style={{ fontSize: 11, color: C.sub, marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: C.sub, marginTop: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        padding: '1px 7px',
+                        borderRadius: 10,
+                        background: room.status === 'accepted' ? '#D1FAE5' : '#FEF3C7',
+                        color: room.status === 'accepted' ? '#065F46' : '#92400E',
+                      }}>
+                        {room.status === 'accepted' ? '採用済み' : '応募中'}
+                      </span>
                       📅 {room.job_work_date}　💰 ¥{room.job_wage?.toLocaleString()}
                     </div>
                   </div>
