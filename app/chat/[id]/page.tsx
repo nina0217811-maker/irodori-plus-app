@@ -13,6 +13,9 @@ type Message = {
   image_url?: string
 }
 
+// 署名付きURLのキャッシュ(画面を開いている間だけ。1時間で失効するのでページを開き直せば作り直す)
+const signedImageCache: Record<string, string> = {}
+
 export default function ChatPage() {
   const params = useParams()
   const applicationId = Array.isArray(params.id) ? params.id[0] : params.id
@@ -74,7 +77,20 @@ export default function ChatPage() {
       .order('created_at', { ascending: true })
 
     if (error) console.error('fetchMessages error:', error)
-    if (!error && data) setMessages(data)
+    if (!error && data) {
+      // チャット画像は非公開。保存されているURLからパスを取り出し、当事者だけが見られる1時間有効のURLに差し替える
+      const paths = data.map((m: any) => m.image_url?.match(/\/chat-images\/([^?]+)/)?.[1]).filter(Boolean) as string[]
+      const signed = signedImageCache
+      const missing = paths.map(decodeURIComponent).filter(p => !signed[p])
+      if (missing.length > 0) {
+        const { data: urls } = await supabase.storage.from('chat-images').createSignedUrls(missing, 3600)
+        for (const u of urls ?? []) if (u.path && u.signedUrl) signed[u.path] = u.signedUrl
+      }
+      setMessages(data.map((m: any) => {
+        const path = m.image_url?.match(/\/chat-images\/([^?]+)/)?.[1]
+        return path ? { ...m, image_url: signed[decodeURIComponent(path)] ?? '' } : m
+      }))
+    }
     if (showLoading) setLoading(false)
   }
 
