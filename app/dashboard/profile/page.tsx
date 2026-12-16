@@ -21,6 +21,10 @@ export default function FacilityProfilePage() {
   const [userId, setUserId] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
+  const [newEmail, setNewEmail] = useState('')
+  const [emailSaving, setEmailSaving] = useState(false)
+  const [emailDone, setEmailDone] = useState(false)
+  const [emailError, setEmailError] = useState('')
   const [form, setForm] = useState({
     facility_name: '',
     facility_type: '',
@@ -91,6 +95,16 @@ export default function FacilityProfilePage() {
 
   const handleDeletePhoto = (url: string) => {
     setPhotos(prev => prev.filter(p => p !== url))
+  }
+
+  const handleEmailChange = async () => {
+    if (!newEmail) return
+    setEmailSaving(true)
+    setEmailError('')
+    const { error } = await supabase.auth.updateUser({ email: newEmail })
+    if (error) { setEmailError(error.message); setEmailSaving(false); return }
+    setEmailSaving(false)
+    setEmailDone(true)
   }
 
   const handleSave = async () => {
@@ -276,6 +290,34 @@ export default function FacilityProfilePage() {
               <div style={{ fontSize: 13, fontWeight: 500, color: '#1A2235', marginBottom: 2 }}>{uploading ? 'アップロード中...' : '写真をアップロード'}</div>
               <div style={{ fontSize: 11, color: '#94A3B8' }}>複数選択可。施設の外観・内観・スタッフ写真など</div>
             </label>
+          </div>
+        </div>
+
+        {/* メールアドレス変更 */}
+        <div style={{ background: '#fff', borderRadius: 14, overflow: 'hidden', marginBottom: 20, border: '0.5px solid #EDE0E0' }}>
+          <div style={{ background: 'linear-gradient(135deg, #FDF0F0, #FBF7F7)', padding: '12px 16px', borderBottom: '0.5px solid #EDE0E0', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 16 }}>✉️</span>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>メールアドレス変更</span>
+          </div>
+          <div style={{ padding: 16 }}>
+            <p style={{ fontSize: 12, color: '#64748B', marginBottom: 14, lineHeight: 1.7 }}>新しいメールアドレスを入力してください。届いた確認メールのリンクを押すまでは、今までのアドレスがログインと通知の宛先として使われます。</p>
+            {emailDone ? (
+              <div style={{ background: '#D1FAE5', color: '#065F46', padding: '12px 14px', borderRadius: 8, fontSize: 13, lineHeight: 1.7 }}>
+                確認メールを送信しました！新しいメールアドレス宛のリンクをクリックして変更を完了してください。
+              </div>
+            ) : (
+              <>
+                <input type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} style={{ ...inp, marginBottom: 10 }} placeholder="new@example.com" />
+                {emailError && <div style={{ background: '#FEE2E2', color: '#991B1B', padding: '10px 14px', borderRadius: 8, fontSize: 13, marginBottom: 10 }}>{emailError}</div>}
+                <button
+                  onClick={handleEmailChange}
+                  disabled={emailSaving || !newEmail}
+                  style={{ width: '100%', padding: 12, borderRadius: 8, border: 'none', background: emailSaving || !newEmail ? '#ccc' : '#E07070', color: '#fff', fontWeight: 700, fontSize: 14, cursor: emailSaving || !newEmail ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}
+                >
+                  {emailSaving ? '送信中...' : '確認メールを送る'}
+                </button>
+              </>
+            )}
           </div>
         </div>
 
