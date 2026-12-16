@@ -8,9 +8,26 @@ export async function GET(req: NextRequest) {
 
   const { data: nurseData } = await supabase.from("nurse_profiles").select("id,name,is_suspended")
   const { data: facilityData } = await supabase.from("facilities").select("id,facility_name,plan_status,is_subscribed,subscription_plan,allow_regular_jobs")
-  const { data: jobData } = await supabase.from("jobs").select("id,facility_id,status,required_count,applications(id,status)")
+  const { data: jobRows } = await supabase.from("jobs").select("id,facility_id,status,required_count")
+  const { data: regularJobRows } = await supabase.from("regular_jobs").select("id,facility_id,status")
+  // applications.job_id no longer has a DB-level FK to a single table (it can point at
+  // either jobs or regular_jobs, disambiguated by job_type), so PostgREST can't auto-embed
+  // it anymore -- fetch separately and merge in JS instead.
+  const { data: appRows } = await supabase.from("applications").select("id,status,job_id,job_type")
 
-  const facilityIds = [...new Set((jobData || []).map((j: any) => j.facility_id))]
+  const jobData = (jobRows || []).map((j: any) => ({
+    ...j,
+    applications: (appRows || []).filter((a: any) => a.job_type === "spot" && a.job_id === j.id).map((a: any) => ({ id: a.id, status: a.status })),
+  }))
+  const regularJobData = (regularJobRows || []).map((j: any) => ({
+    ...j,
+    applications: (appRows || []).filter((a: any) => a.job_type === "regular" && a.job_id === j.id).map((a: any) => ({ id: a.id, status: a.status })),
+  }))
+
+  const facilityIds = [...new Set([
+    ...jobData.map((j: any) => j.facility_id),
+    ...regularJobData.map((j: any) => j.facility_id),
+  ])]
   const { data: facilityNames } = facilityIds.length
     ? await supabase.from("facilities").select("id,facility_name").in("id", facilityIds)
     : { data: [] as any[] }
@@ -18,7 +35,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     nurses: nurseData || [],
     facilities: facilityData || [],
-    jobs: jobData || [],
+    jobs: jobData,
+    regularJobs: regularJobData,
     facilityNames: facilityNames || [],
   })
 }

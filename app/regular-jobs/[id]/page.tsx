@@ -89,7 +89,12 @@ export default function RegularJobDetailPage() {
   const handleApply = async () => {
     if (!currentUserId || applying || !job) return
     setApplying(true)
-    await supabase.from('applications').insert({ job_id: job.id, nurse_id: currentUserId })
+    const { error } = await supabase.from('applications').insert({ job_id: job.id, nurse_id: currentUserId, job_type: 'regular' })
+    if (error) {
+      alert('応募の送信に失敗しました。時間をおいて再度お試しください。')
+      setApplying(false)
+      return
+    }
 
     await authFetch('/api/regular-job-apply-notify', {
       method: 'POST',

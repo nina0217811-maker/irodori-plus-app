@@ -217,7 +217,15 @@ export default function DashboardPage() {
       }
     }
 
-    const { data: jobData } = await supabase.from('jobs').select('*, applications (id, nurse_id, status), hire_flow').eq('facility_id', userData.user.id)
+    const { data: jobRows } = await supabase.from('jobs').select('*, hire_flow').eq('facility_id', userData.user.id)
+    let jobData: any[] = []
+    if (jobRows) {
+      const jobIds = jobRows.map((j: any) => j.id)
+      const { data: appRows } = jobIds.length
+        ? await supabase.from('applications').select('id, nurse_id, status, job_id').eq('job_type', 'spot').in('job_id', jobIds)
+        : { data: [] as any[] }
+      jobData = jobRows.map((j: any) => ({ ...j, applications: (appRows || []).filter((a: any) => a.job_id === j.id) }))
+    }
     if (jobData) {
       setJobs(jobData)
       const nurseIds = [...new Set(jobData.flatMap((j: any) => j.applications.map((a: any) => a.nurse_id)))]
@@ -245,7 +253,9 @@ export default function DashboardPage() {
   const acceptNurse = async (applicationId: string, nurseId: string, jobId: string) => {
     await supabase.from('applications').update({ status: 'accepted' }).eq('id', applicationId)
     await authFetch('/api/notify-accepted', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseId, jobId, facilityId: userId }) })
-    const { data: jobData } = await supabase.from('jobs').select('required_count, applications(id, status, nurse_id)').eq('id', jobId).single()
+    const { data: jobRow } = await supabase.from('jobs').select('required_count').eq('id', jobId).single()
+    const { data: jobApps } = await supabase.from('applications').select('id, status, nurse_id').eq('job_type', 'spot').eq('job_id', jobId)
+    const jobData = jobRow ? { ...jobRow, applications: jobApps || [] } : null
     if (jobData) {
       const acceptedCount = (jobData.applications as any[]).filter((a: any) => a.id === applicationId || a.status === 'accepted').length
       if (acceptedCount >= jobData.required_count) {

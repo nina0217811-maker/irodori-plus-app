@@ -30,7 +30,7 @@ export default function AdminDashboard() {
     setLoading(true)
     const res = await fetch("/api/admin/dashboard")
     if (res.status === 401) { router.push("/admin"); return }
-    const { nurses: nurseData, facilities: facilityData, jobs: jobData, facilityNames } = await res.json()
+    const { nurses: nurseData, facilities: facilityData, jobs: jobData, regularJobs: regularJobData, facilityNames } = await res.json()
 
     setNurses(nurseData || [])
     setFacilities(facilityData || [])
@@ -42,11 +42,18 @@ export default function AdminDashboard() {
     ;(jobData || []).forEach((job: any) => {
       const fid = job.facility_id
       const fname = fnMap[fid] || fid
-      if (!fm[fid]) fm[fid] = { name: fname, jobs: 0, filledJobs: 0, applications: 0 }
+      if (!fm[fid]) fm[fid] = { name: fname, jobs: 0, filledJobs: 0, applications: 0, regularJobs: 0, regularApplications: 0 }
       fm[fid].jobs += 1
       fm[fid].applications += (job.applications || []).length
       const acceptedCount = (job.applications || []).filter((a: any) => a.status === "accepted").length
       if (acceptedCount >= (job.required_count || 1)) fm[fid].filledJobs += 1
+    })
+    ;(regularJobData || []).forEach((job: any) => {
+      const fid = job.facility_id
+      const fname = fnMap[fid] || fid
+      if (!fm[fid]) fm[fid] = { name: fname, jobs: 0, filledJobs: 0, applications: 0, regularJobs: 0, regularApplications: 0 }
+      fm[fid].regularJobs += 1
+      fm[fid].regularApplications += (job.applications || []).length
     })
 
     setJobStats(Object.values(fm))
@@ -204,15 +211,17 @@ export default function AdminDashboard() {
 
             {tab === "jobs" && (
               <div>
-                <div style={{ color: "#888", fontSize: "13px", marginBottom: "16px" }}>施設ごとの求人・採用充足率</div>
+                <div style={{ color: "#888", fontSize: "13px", marginBottom: "16px" }}>施設ごとの求人・採用充足率（単発・正社員）</div>
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
                     <tr>
                       <th style={th}>施設名</th>
-                      <th style={th}>求人数</th>
-                      <th style={th}>応募数</th>
+                      <th style={th}>単発求人数</th>
+                      <th style={th}>単発応募数</th>
                       <th style={th}>充足済み求人</th>
                       <th style={th}>充足率</th>
+                      <th style={th}>正社員求人数</th>
+                      <th style={th}>正社員応募数</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -232,6 +241,8 @@ export default function AdminDashboard() {
                               <span style={{ color: rate === 100 ? "#34d399" : "#a78bfa", fontSize: "12px", width: "36px" }}>{rate}%</span>
                             </div>
                           </td>
+                          <td style={td}>{s.regularJobs || 0}</td>
+                          <td style={td}>{s.regularApplications || 0}</td>
                         </tr>
                       )
                     })}
