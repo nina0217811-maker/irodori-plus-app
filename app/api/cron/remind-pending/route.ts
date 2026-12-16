@@ -9,21 +9,22 @@ const supabase = createClient(
 const resend = new Resend(process.env.RESEND_API_KEY)
 
 // 応募から48時間以上「審査中」のまま放置されている施設にリマインドメールを送る。
-// 1件の応募につき1回だけ送信（reminded_at を立てて二重送信を防ぐ）。
+// 初回は48時間経過時点、以降は前回リマインドから7日経っても審査中のままなら繰り返し送信する。
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get('authorization')
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   }
   try {
-    const threshold = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString()
+    const firstThreshold = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString()
+    const repeatThreshold = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
     const { data: apps } = await supabase
       .from('applications')
-      .select('id, nurse_id, job_id, job_type, applied_at')
+      .select('id, nurse_id, job_id, job_type, applied_at, reminded_at')
       .eq('status', 'pending')
-      .is('reminded_at', null)
-      .lte('applied_at', threshold)
+      .lte('applied_at', firstThreshold)
+      .or(`reminded_at.is.null,reminded_at.lte.${repeatThreshold}`)
 
     if (!apps || apps.length === 0) return NextResponse.json({ success: true, reminded: 0 })
 

@@ -9,6 +9,10 @@
       "schedule": "0 1 * * *"
     },
     {
+      "path": "/api/cron/resend-jobs",
+      "schedule": "0 0 1 * *"
+    },
+    {
       "path": "/api/publish-scheduled-features",
       "schedule": "0 * * * *"
     }
