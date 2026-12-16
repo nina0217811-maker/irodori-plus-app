@@ -36,6 +36,7 @@ export async function POST(req: NextRequest) {
           .select('work_date, time_from, time_to, facility_id')
           .eq('id', app.job_id)
           .single()
+    const j: any = job
 
     if (!job?.facility_id) return NextResponse.json({ error: 'facility_id not found' }, { status: 404 })
     if (me.id !== app.nurse_id && me.id !== job.facility_id) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
@@ -63,8 +64,8 @@ export async function POST(req: NextRequest) {
     if (!authData?.user?.email) return NextResponse.json({ success: true })
 
     const jobInfoLine = isRegular
-      ? `📋 ${job?.title ?? ''}　⏰ ${job?.work_hours ?? ''}　📆 ${job?.work_days ?? ''}`
-      : `📅 ${job?.work_date}　⏰ ${job?.time_from}〜${job?.time_to}`
+      ? `📋 ${j?.title ?? ''}　⏰ ${j?.work_hours ?? ''}　📆 ${j?.work_days ?? ''}`
+      : `📅 ${j?.work_date}　⏰ ${j?.time_from}〜${j?.time_to}`
 
     await resend.emails.send({
       from: 'irodori+ <no-reply@irodori0305.jp>',
