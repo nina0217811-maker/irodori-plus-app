@@ -19,7 +19,7 @@ const c = {
   border: "#E8DEDC",
   borderSoft: "#F1E9E7",
   text: "#2B2420",
-  textMuted: "#8C7F79",
+  textMuted: "#6E615B",
   accent: "#E07070",
   accentDark: "#C45A5A",
   accentSoft: "#FBF0EF",
@@ -256,20 +256,30 @@ export default function AdminDashboard() {
                       <tr key={i} style={trBorder}>
                         <td style={td}>{f.facility_name || "-"}</td>
                         <td style={td}>
-                          <select
-                            value={f.plan_status === 'active' ? (f.subscription_plan || 'ume') : 'none'}
-                            onChange={async (e) => {
-                              await call({ action: "update_facility_plan", id: f.id, plan: e.target.value })
-                              fetchAll()
-                            }}
-                            style={{ padding: '5px 10px', borderRadius: '7px', border: `1px solid ${c.accent}`, background: c.accentSoft, color: c.accentDark, fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
-                          >
-                            <option value="none">未契約</option>
-                            <option value="campaign">キャンペーン（旧ライト）</option>
-                            <option value="ume">ライト</option>
-                            <option value="take">スタンダード</option>
-                            <option value="matsu_monthly">プレミアム</option>
-                          </select>
+                          {(() => {
+                            const isActive = f.plan_status === 'active'
+                            return (
+                              <select
+                                value={isActive ? (f.subscription_plan || 'ume') : 'none'}
+                                onChange={async (e) => {
+                                  await call({ action: "update_facility_plan", id: f.id, plan: e.target.value })
+                                  fetchAll()
+                                }}
+                                style={{
+                                  padding: '5px 10px', borderRadius: '7px', fontSize: '12px', fontWeight: 600, cursor: 'pointer',
+                                  border: `1px solid ${isActive ? c.accent : c.border}`,
+                                  background: isActive ? c.accentSoft : c.neutralBg,
+                                  color: isActive ? c.accentDark : c.textMuted,
+                                }}
+                              >
+                                <option value="none">未契約</option>
+                                <option value="campaign">キャンペーン（旧ライト）</option>
+                                <option value="ume">ライト</option>
+                                <option value="take">スタンダード</option>
+                                <option value="matsu_monthly">プレミアム</option>
+                              </select>
+                            )
+                          })()}
                         </td>
                         <td style={td}>
                           <button
