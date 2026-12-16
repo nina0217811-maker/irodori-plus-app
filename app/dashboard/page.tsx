@@ -37,6 +37,7 @@ type RegularJob = {
   work_days: string
   location: string
   status: string
+  applications: Application[]
 }
 
 type BankAccount = {
@@ -108,7 +109,7 @@ export default function DashboardPage() {
   const [isRegularLocked, setIsRegularLocked] = useState(false)
   const [showPlanModal, setShowPlanModal] = useState(false)
   const [reporting, setReporting] = useState(false)
-  const [rejectModal, setRejectModal] = useState<{ applicationId: string, nurseId: string, nurseName: string, jobId: string } | null>(null)
+  const [rejectModal, setRejectModal] = useState<{ applicationId: string, nurseId: string, nurseName: string, jobId: string, jobType?: 'spot' | 'regular' } | null>(null)
   const [rejectReason, setRejectReason] = useState('')
   const [rejecting, setRejecting] = useState(false)
   // 解約関連
@@ -226,9 +227,23 @@ export default function DashboardPage() {
         : { data: [] as any[] }
       jobData = jobRows.map((j: any) => ({ ...j, applications: (appRows || []).filter((a: any) => a.job_id === j.id) }))
     }
-    if (jobData) {
+    const { data: regularJobRows } = await supabase.from('regular_jobs').select('*').eq('facility_id', userData.user.id)
+    let regularJobData: any[] = []
+    if (regularJobRows) {
+      const regularJobIds = regularJobRows.map((j: any) => j.id)
+      const { data: regularAppRows } = regularJobIds.length
+        ? await supabase.from('applications').select('id, nurse_id, status, job_id').eq('job_type', 'regular').in('job_id', regularJobIds)
+        : { data: [] as any[] }
+      regularJobData = regularJobRows.map((j: any) => ({ ...j, applications: (regularAppRows || []).filter((a: any) => a.job_id === j.id) }))
+      setRegularJobs(regularJobData)
+    }
+
+    if (jobData || regularJobData) {
       setJobs(jobData)
-      const nurseIds = [...new Set(jobData.flatMap((j: any) => j.applications.map((a: any) => a.nurse_id)))]
+      const nurseIds = [...new Set([
+        ...jobData.flatMap((j: any) => j.applications.map((a: any) => a.nurse_id)),
+        ...regularJobData.flatMap((j: any) => j.applications.map((a: any) => a.nurse_id)),
+      ])]
       if (nurseIds.length > 0) {
         const { data: profiles } = await supabase.from('nurse_profiles').select('id, name').in('id', nurseIds)
         if (profiles) {
@@ -238,8 +253,6 @@ export default function DashboardPage() {
         }
       }
     }
-    const { data: regularJobData } = await supabase.from('regular_jobs').select('*').eq('facility_id', userData.user.id)
-    if (regularJobData) setRegularJobs(regularJobData)
     const { data: reviewData } = await supabase.from('reviews').select('nurse_id, job_id').eq('facility_id', userData.user.id)
     if (reviewData) setReviews(reviewData)
     setLoading(false)
@@ -274,10 +287,18 @@ export default function DashboardPage() {
     if (!rejectModal || !rejectReason) return
     setRejecting(true)
     await supabase.from('applications').update({ status: 'rejected' }).eq('id', rejectModal.applicationId)
-    await authFetch('/api/notify-rejected', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseIds: [rejectModal.nurseId], facilityName, jobId: rejectModal.jobId, reason: rejectReason }) })
+    await authFetch('/api/notify-rejected', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseIds: [rejectModal.nurseId], facilityName, jobId: rejectModal.jobId, reason: rejectReason, jobType: rejectModal.jobType ?? 'spot' }) })
     setRejecting(false)
     setRejectModal(null)
     setRejectReason('')
+    fetchData()
+  }
+
+  // 常勤・パート求人は募集枠の上限管理がない（随時採用）ので、単発求人のような自動締切は行わない
+  const acceptRegularNurse = async (applicationId: string, nurseId: string, jobId: string) => {
+    await supabase.from('applications').update({ status: 'accepted' }).eq('id', applicationId)
+    await authFetch('/api/notify-accepted', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nurseId, jobId, facilityId: userId, jobType: 'regular' }) })
+    setJustAccepted(applicationId)
     fetchData()
   }
 
@@ -947,21 +968,102 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {regularJobs.map(job => (
-            <div key={job.id} style={{ background: '#fff', borderRadius: '10px', padding: '14px 18px', border: '0.5px solid #EDE0E0', display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: '600', fontSize: '14px', marginBottom: '2px' }}>{job.title}</div>
-                <div style={{ fontSize: '12px', color: '#64748B' }}>{job.employment_type} · {job.salary_type} ¥{job.salary_amount?.toLocaleString()} · {job.location}</div>
-                <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '2px' }}>⏰ {job.work_hours}　📅 {job.work_days}</div>
+          {regularJobs.map(job => {
+            const apps = job.applications ?? []
+            const acceptedApps = apps.filter((a: any) => a.status === 'accepted')
+            const pendingApps = apps.filter((a: any) => a.status === 'pending')
+            const rejectedApps = apps.filter((a: any) => a.status === 'rejected')
+            const appsOpen = expandedApps[job.id] ?? pendingApps.length > 0
+            return (
+            <div key={job.id} style={{ background: '#fff', borderRadius: '10px', padding: '14px 18px', border: '0.5px solid #EDE0E0' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span style={{ fontWeight: '600', fontSize: '14px' }}>{job.title}</span>
+                    {apps.length > 0 && <span style={S.badge('#FEF3DC', '#7A4D00')}>応募 {apps.length}名</span>}
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>{job.employment_type} · {job.salary_type} ¥{job.salary_amount?.toLocaleString()} · {job.location}</div>
+                  <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '2px' }}>⏰ {job.work_hours}　📅 {job.work_days}</div>
+                </div>
+                <span style={job.status === 'open' ? S.badge('#D1FAE5', '#065F46') : S.badge('#F1F5F9', '#64748B')}>{job.status === 'open' ? '掲載中' : '終了'}</span>
+                <button onClick={() => router.push(`/post-regular-job?edit=${job.id}`)} style={S.btn('#EFF6FF', '#93C5FD', '#1D4ED8')}>編集</button>
+                {job.status === 'open' && (
+                  <button onClick={() => handleRenotifyRegular(job)} disabled={renotifying === job.id} style={S.btn('#FFF7ED', '#FED7AA', '#C2410C')}>{renotifying === job.id ? '送信中...' : '再募集通知'}</button>
+                )}
+                <button onClick={() => handleDeleteRegularJob(job.id)} style={S.btn('#fff', '#FCA5A5', '#DC2626')}>削除</button>
               </div>
-              <span style={job.status === 'open' ? S.badge('#D1FAE5', '#065F46') : S.badge('#F1F5F9', '#64748B')}>{job.status === 'open' ? '掲載中' : '終了'}</span>
-              <button onClick={() => router.push(`/post-regular-job?edit=${job.id}`)} style={S.btn('#EFF6FF', '#93C5FD', '#1D4ED8')}>編集</button>
-              {job.status === 'open' && (
-                <button onClick={() => handleRenotifyRegular(job)} disabled={renotifying === job.id} style={S.btn('#FFF7ED', '#FED7AA', '#C2410C')}>{renotifying === job.id ? '送信中...' : '再募集通知'}</button>
+              {apps.length > 0 && (
+                <>
+                  <div style={S.divider} />
+                  <button
+                    onClick={() => setExpandedApps(prev => ({ ...prev, [job.id]: !appsOpen }))}
+                    style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', marginBottom: appsOpen ? '10px' : 0, background: '#F8FAFC', border: '0.5px solid #EDE0E0', borderRadius: '8px', cursor: 'pointer', fontFamily: 'inherit' }}
+                  >
+                    <span style={{ fontSize: '12px', fontWeight: '600', color: '#475569' }}>応募者 {apps.length}名</span>
+                    <span style={{ fontSize: '12px', color: '#94A3B8' }}>{appsOpen ? '▲ 閉じる' : '▼ 開く'}</span>
+                  </button>
+                  {appsOpen && (<>
+                    {acceptedApps.length > 0 && (
+                      <div style={{ marginBottom: '12px' }}>
+                        <div style={{ fontSize: '11px', color: '#065F46', fontWeight: '600', marginBottom: '8px' }}>採用確定 {acceptedApps.length}名</div>
+                        <div style={{ background: '#F0FDF4', border: '0.5px solid #BBF7D0', borderRadius: '10px', padding: '12px 14px' }}>
+                          {acceptedApps.map((app: any) => {
+                            const nurseName = nurseNames[app.nurse_id] || '読み込み中'
+                            return (
+                              <div key={app.id} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <div style={{ ...S.avatar, background: '#D1FAE5', color: '#065F46' }}>{nurseName?.charAt(0) ?? '?'}</div>
+                                <button onClick={() => handleViewProfile(app.nurse_id)} style={{ fontSize: '13px', fontWeight: '600', color: '#1A2235', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit', flex: 1, textAlign: 'left' as const }}>{nurseName}</button>
+                                <button onClick={() => router.push(`/chat/${app.id}`)} style={S.btn('#EDE9FB', '#7F77DD', '#26215C')}>チャット</button>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    {pendingApps.length > 0 && (
+                      <div style={{ marginBottom: '12px' }}>
+                        <div style={{ fontSize: '11px', color: '#92400E', fontWeight: '600', marginBottom: '8px' }}>審査中 {pendingApps.length}名</div>
+                        <div style={{ background: '#fff', border: '0.5px solid #EDE0E0', borderRadius: '10px', overflow: 'hidden' }}>
+                          {pendingApps.map((app: any, idx: number) => {
+                            const nurseName = nurseNames[app.nurse_id] || '読み込み中'
+                            return (
+                              <div key={app.id} style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '10px', borderBottom: idx < pendingApps.length - 1 ? '0.5px solid #F1F5F9' : 'none' }}>
+                                <div style={S.avatar}>{nurseName?.charAt(0) ?? '?'}</div>
+                                <button onClick={() => handleViewProfile(app.nurse_id)} style={{ fontSize: '13px', fontWeight: '500', color: '#1A2235', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontFamily: 'inherit', flex: 1, textAlign: 'left' as const }}>{nurseName}</button>
+                                <div style={{ display: 'flex', gap: '6px', flexShrink: 0, flexWrap: 'wrap' as const }}>
+                                  <button onClick={() => router.push(`/chat/${app.id}`)} style={S.btn('#EDE9FB', '#7F77DD', '#26215C')}>💬 チャット</button>
+                                  <button onClick={() => acceptRegularNurse(app.id, app.nurse_id, job.id)} style={S.btn('#E07070', '#C45A5A', '#fff')}>採用</button>
+                                  <button onClick={() => { setRejectModal({ applicationId: app.id, nurseId: app.nurse_id, nurseName, jobId: job.id, jobType: 'regular' }); setRejectReason('') }} style={S.btn('#fff', '#FCA5A5', '#991B1B')}>不採用</button>
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    {rejectedApps.length > 0 && (
+                      <div>
+                        <div style={{ fontSize: '11px', color: '#94A3B8', fontWeight: '600', marginBottom: '8px' }}>不採用済み {rejectedApps.length}名</div>
+                        <div style={{ background: '#FAFAFA', border: '0.5px solid #EDE0E0', borderRadius: '10px', overflow: 'hidden', opacity: 0.6 }}>
+                          {rejectedApps.map((app: any, idx: number) => {
+                            const nurseName = nurseNames[app.nurse_id] || '読み込み中'
+                            return (
+                              <div key={app.id} style={{ padding: '9px 14px', display: 'flex', alignItems: 'center', gap: '10px', borderBottom: idx < rejectedApps.length - 1 ? '0.5px solid #F1F5F9' : 'none' }}>
+                                <div style={{ ...S.avatar, background: '#F1F5F9', color: '#94A3B8' }}>{nurseName?.charAt(0) ?? '?'}</div>
+                                <span style={{ fontSize: '13px', color: '#94A3B8', textDecoration: 'line-through', flex: 1 }}>{nurseName}</span>
+                                <span style={S.badge('#F1F5F9', '#64748B')}>不採用済み</span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>)}
+                </>
               )}
-              <button onClick={() => handleDeleteRegularJob(job.id)} style={S.btn('#fff', '#FCA5A5', '#DC2626')}>削除</button>
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
 

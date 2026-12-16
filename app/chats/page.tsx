@@ -11,8 +11,7 @@ type ChatRoom = {
   last_message: string
   last_message_at: string
   last_message_sender_id: string
-  job_work_date: string
-  job_wage: number
+  job_subtitle: string
   unread: boolean
   status: 'pending' | 'accepted'
 }
@@ -37,23 +36,23 @@ export default function ChatsPage() {
       let apps: any[] = []
 
       if (isFactility) {
-        const { data: jobs } = await supabase
-          .from('jobs')
-          .select('id')
-          .eq('facility_id', user.id)
+        const { data: jobs } = await supabase.from('jobs').select('id').eq('facility_id', user.id)
+        const { data: regularJobsOwned } = await supabase.from('regular_jobs').select('id').eq('facility_id', user.id)
         const jobIds = jobs?.map(j => j.id) ?? []
-        if (jobIds.length > 0) {
-          const { data } = await supabase
-            .from('applications')
-            .select('id, status, nurse_id, job_id')
-            .in('job_id', jobIds)
-            .in('status', ['pending', 'accepted'])
-          apps = data ?? []
-        }
+        const regularJobIds = regularJobsOwned?.map(j => j.id) ?? []
+        const [spotRes, regularRes] = await Promise.all([
+          jobIds.length > 0
+            ? supabase.from('applications').select('id, status, nurse_id, job_id, job_type').eq('job_type', 'spot').in('job_id', jobIds).in('status', ['pending', 'accepted'])
+            : Promise.resolve({ data: [] as any[] }),
+          regularJobIds.length > 0
+            ? supabase.from('applications').select('id, status, nurse_id, job_id, job_type').eq('job_type', 'regular').in('job_id', regularJobIds).in('status', ['pending', 'accepted'])
+            : Promise.resolve({ data: [] as any[] }),
+        ])
+        apps = [...(spotRes.data ?? []), ...(regularRes.data ?? [])]
       } else {
         const { data } = await supabase
           .from('applications')
-          .select('id, status, nurse_id, job_id')
+          .select('id, status, nurse_id, job_id, job_type')
           .eq('nurse_id', user.id)
           .in('status', ['pending', 'accepted'])
         apps = data ?? []
@@ -71,11 +70,10 @@ export default function ChatsPage() {
           .order('created_at', { ascending: false })
           .limit(1)
 
-        const { data: job } = await supabase
-          .from('jobs')
-          .select('work_date, wage_amount, facility_id')
-          .eq('id', app.job_id)
-          .single()
+        const isRegular = app.job_type === 'regular'
+        const { data: job } = isRegular
+          ? await supabase.from('regular_jobs').select('title, salary_type, salary_amount, facility_id').eq('id', app.job_id).single()
+          : await supabase.from('jobs').select('work_date, wage_amount, facility_id').eq('id', app.job_id).single()
 
         let otherName = ''
         if (isFactility) {
@@ -97,14 +95,17 @@ export default function ChatsPage() {
           lastMsgAt !== '' &&
           (!lastReadAt || new Date(lastMsgAt) > new Date(lastReadAt))
 
+        const jobSubtitle = isRegular
+          ? `💼 ${(job as any)?.title ?? ''}　${(job as any)?.salary_type ?? ''} ¥${(job as any)?.salary_amount?.toLocaleString() ?? ''}`
+          : `📅 ${(job as any)?.work_date ?? ''}　💰 ¥${(job as any)?.wage_amount?.toLocaleString() ?? ''}`
+
         rooms.push({
           application_id: app.id,
           other_name: otherName,
           last_message: lastMsg?.body ?? 'メッセージなし',
           last_message_at: lastMsgAt,
           last_message_sender_id: lastMsgSenderId,
-          job_work_date: job?.work_date ?? '',
-          job_wage: job?.wage_amount ?? 0,
+          job_subtitle: jobSubtitle,
           unread: isUnread,
           status: app.status,
         })
@@ -211,7 +212,7 @@ export default function ChatsPage() {
                       }}>
                         {room.status === 'accepted' ? '✓ 採用済み' : '● 応募中'}
                       </span>
-                      <span>📅 {room.job_work_date}　💰 ¥{room.job_wage?.toLocaleString()}</span>
+                      <span>{room.job_subtitle}</span>
                     </div>
                   </div>
                 </div>

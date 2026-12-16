@@ -38,6 +38,20 @@ type Application = {
   facility_type: string
 }
 
+type RegularApplication = {
+  id: string
+  status: string
+  created_at: string
+  job_id: string
+  job_title: string
+  employment_type: string
+  salary_type: string
+  salary_amount: number
+  work_hours: string
+  work_days: string
+  facility_name: string
+}
+
 type Favorite = {
   job_id: string
   work_date: string
@@ -75,6 +89,7 @@ function MyPageContent() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [bankAccount, setBankAccount] = useState<BankAccount | null>(null)
   const [applications, setApplications] = useState<Application[]>([])
+  const [regularApplications, setRegularApplications] = useState<RegularApplication[]>([])
   const [favorites, setFavorites] = useState<Favorite[]>([])
   const [userId, setUserId] = useState<string>('')
   const [loading, setLoading] = useState(true)
@@ -84,6 +99,7 @@ function MyPageContent() {
   const [scouts, setScouts] = useState<any[]>([])
   const [nurseNames] = useState<Record<string, string>>({})
   const [showPastApps, setShowPastApps] = useState(false)
+  const [showPastRegApps, setShowPastRegApps] = useState(false)
 
   const handleDismissPopup = () => {
     localStorage.setItem('profile_popup_dismissed', new Date().toISOString())
@@ -130,6 +146,31 @@ function MyPageContent() {
             hire_flow: (job as any)?.hire_flow ?? 'direct',
             job_time_to: job?.time_to ?? '', job_wage: job?.wage_amount ?? 0,
             facility_name: fac?.facility_name ?? '—', facility_type: fac?.facility_type ?? '',
+          }
+        }))
+      }
+
+      const { data: regularApps } = await supabase
+        .from('applications')
+        .select('id, status, applied_at, job_id')
+        .eq('nurse_id', user.id)
+        .eq('job_type', 'regular')
+        .order('applied_at', { ascending: false })
+
+      if (regularApps && regularApps.length > 0) {
+        const regularJobIds = regularApps.map((a: any) => a.job_id)
+        const { data: regularJobsData } = await supabase.from('regular_jobs').select('id, title, employment_type, salary_type, salary_amount, work_hours, work_days, facility_id').in('id', regularJobIds)
+        const regularFacilityIds = [...new Set((regularJobsData ?? []).map((j: any) => j.facility_id))]
+        const { data: regularFacilities } = await supabase.from('facility_profiles_public').select('id, facility_name').in('id', regularFacilityIds)
+        setRegularApplications(regularApps.map((app: any) => {
+          const job = (regularJobsData ?? []).find((j: any) => j.id === app.job_id)
+          const fac = (regularFacilities ?? []).find((f: any) => f.id === job?.facility_id)
+          return {
+            id: app.id, status: app.status, created_at: app.applied_at, job_id: app.job_id,
+            job_title: job?.title ?? '', employment_type: job?.employment_type ?? '',
+            salary_type: job?.salary_type ?? '', salary_amount: job?.salary_amount ?? 0,
+            work_hours: job?.work_hours ?? '', work_days: job?.work_days ?? '',
+            facility_name: fac?.facility_name ?? '—',
           }
         }))
       }
@@ -193,6 +234,14 @@ function MyPageContent() {
     setApplications(prev => prev.map(a => a.id === app.id ? { ...a, status: 'cancelled' } : a))
     if (cancelType === 'absent') { await supabase.from('nurse_profiles').update({ is_suspended: true }).eq('id', userId); alert('無断欠勤として記録されました。') }
     else if (cancelType === 'direct') alert('直前キャンセルとして記録されました。')
+    setCancelling(null)
+  }
+
+  const cancelRegularApplication = async (app: RegularApplication) => {
+    if (!confirm('この応募をキャンセルしますか？')) return
+    setCancelling(app.id)
+    await supabase.from('applications').update({ status: 'cancelled' }).eq('id', app.id)
+    setRegularApplications(prev => prev.map(a => a.id === app.id ? { ...a, status: 'cancelled' } : a))
     setCancelling(null)
   }
 
@@ -451,6 +500,59 @@ function MyPageContent() {
                       )}
                     </div>
                   )}
+                </div>
+              )
+            })()}
+
+            {/* 常勤・パート求人への応募 */}
+            {mainTab === 'apps' && regularApplications.length > 0 && (() => {
+              const activeRegApps = regularApplications.filter(a => a.status === 'pending' || a.status === 'accepted')
+              const pastRegApps = regularApplications.filter(a => a.status === 'rejected' || a.status === 'cancelled')
+              const renderRegCard = (app: RegularApplication) => {
+                const st = STATUS[app.status] ?? STATUS.pending
+                return (
+                  <div key={app.id} style={{ background: C.card, borderRadius: 12, border: `1px solid ${C.border}`, padding: '14px 18px', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 3 }}>{app.facility_name}　{app.job_title}</div>
+                      <div style={{ fontSize: 12, color: C.sub }}>{app.employment_type} · ⏰ {app.work_hours}　📅 {app.work_days}</div>
+                      {app.salary_amount > 0 && <div style={{ fontSize: 14, fontWeight: 600, color: C.primary, marginTop: 4 }}>{app.salary_type} ¥{app.salary_amount.toLocaleString()}</div>}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+                      <span style={{ background: st.bg, color: st.color, padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600 }}>{st.label}</span>
+                      {(app.status === 'accepted' || app.status === 'pending') && (
+                        <Link href={`/chat/${app.id}`} style={{ fontSize: 11, color: C.primary, fontWeight: 600, textDecoration: 'none' }}>チャットを開く →</Link>
+                      )}
+                      {app.status === 'pending' && (
+                        <button onClick={() => cancelRegularApplication(app)} disabled={cancelling === app.id} style={btn('#fff', '#ef4444', '#FCA5A5')}>
+                          {cancelling === app.id ? 'キャンセル中...' : 'キャンセル'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              }
+              return (
+                <div style={{ marginTop: 16 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: C.sub, marginBottom: 8 }}>常勤・パート求人への応募</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {activeRegApps.map(renderRegCard)}
+                    {pastRegApps.length > 0 && (
+                      <div style={{ marginTop: 8 }}>
+                        <button
+                          onClick={() => setShowPastRegApps(v => !v)}
+                          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: '#F1F5F9', border: 'none', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', marginBottom: showPastRegApps ? 8 : 0 }}
+                        >
+                          <span style={{ fontSize: 13, fontWeight: 600, color: C.sub }}>見送り・キャンセル済み（{pastRegApps.length}件）</span>
+                          <span style={{ fontSize: 12, color: '#94A3B8' }}>{showPastRegApps ? '▲ 閉じる' : '▼ 表示する'}</span>
+                        </button>
+                        {showPastRegApps && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: 0.75 }}>
+                            {pastRegApps.map(renderRegCard)}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )
             })()}

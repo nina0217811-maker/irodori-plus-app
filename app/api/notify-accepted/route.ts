@@ -11,7 +11,7 @@ const supabase = createClient(
 
 export async function POST(req: NextRequest) {
   try {
-    const { nurseId, jobId, facilityId } = await req.json()
+    const { nurseId, jobId, facilityId, jobType } = await req.json()
     const me = await authUser(req)
     if (!me) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
     if (me.id !== facilityId) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
@@ -21,9 +21,26 @@ export async function POST(req: NextRequest) {
 
     const { data: nurse } = await supabase.from('nurse_profiles').select('name').eq('id', nurseId).maybeSingle()
     const { data: facility } = await supabase.from('facilities').select('facility_name').eq('id', facilityId).single()
-    const { data: job } = await supabase.from('jobs').select('work_date, time_from, time_to, wage_amount').eq('id', jobId).single()
 
     const nurseName = nurse?.name || 'さん'
+    const isRegular = jobType === 'regular'
+
+    let workInfoRows = ''
+    if (isRegular) {
+      const { data: job } = await supabase.from('regular_jobs').select('title, salary_type, salary_amount, work_hours, work_days').eq('id', jobId).single()
+      workInfoRows = `
+                <tr><td style="padding: 6px 0; color: #64748B; width: 120px;">施設名</td><td style="padding: 6px 0; font-weight: 600;">${facility?.facility_name ?? ''}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;">求人</td><td style="padding: 6px 0;">${job?.title ?? ''}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;">勤務時間</td><td style="padding: 6px 0;">${job?.work_hours ?? ''}（${job?.work_days ?? ''}）</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;">給与</td><td style="padding: 6px 0; font-weight: 600; color: #E07070;">${job?.salary_type ?? ''} ¥${job?.salary_amount?.toLocaleString() ?? ''}</td></tr>`
+    } else {
+      const { data: job } = await supabase.from('jobs').select('work_date, time_from, time_to, wage_amount').eq('id', jobId).single()
+      workInfoRows = `
+                <tr><td style="padding: 6px 0; color: #64748B; width: 120px;">施設名</td><td style="padding: 6px 0; font-weight: 600;">${facility?.facility_name ?? ''}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;">勤務日</td><td style="padding: 6px 0;">${job?.work_date ?? ''}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;">時間</td><td style="padding: 6px 0;">${job?.time_from ?? ''}〜${job?.time_to ?? ''}</td></tr>
+                <tr><td style="padding: 6px 0; color: #64748B;">日給</td><td style="padding: 6px 0; font-weight: 600; color: #E07070;">¥${job?.wage_amount?.toLocaleString() ?? ''}</td></tr>`
+    }
 
     await resend.emails.send({
       from: 'irodori+ <no-reply@irodori0305.jp>',
@@ -40,11 +57,7 @@ export async function POST(req: NextRequest) {
 
             <div style="background: #F0FDF4; border-radius: 8px; padding: 16px; margin: 20px 0;">
               <h3 style="color: #065F46; margin-top: 0;">【勤務情報】</h3>
-              <table style="width: 100%; border-collapse: collapse;">
-                <tr><td style="padding: 6px 0; color: #64748B; width: 120px;">施設名</td><td style="padding: 6px 0; font-weight: 600;">${facility?.facility_name ?? ''}</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748B;">勤務日</td><td style="padding: 6px 0;">${job?.work_date ?? ''}</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748B;">時間</td><td style="padding: 6px 0;">${job?.time_from ?? ''}〜${job?.time_to ?? ''}</td></tr>
-                <tr><td style="padding: 6px 0; color: #64748B;">日給</td><td style="padding: 6px 0; font-weight: 600; color: #E07070;">¥${job?.wage_amount?.toLocaleString() ?? ''}</td></tr>
+              <table style="width: 100%; border-collapse: collapse;">${workInfoRows}
               </table>
             </div>
 

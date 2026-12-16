@@ -50,11 +50,13 @@ export default function ChatPage() {
     if (!data.user) { router.push('/login'); return }
     setUserId(data.user.id)
 
-    const { data: app } = await supabase.from('applications').select('nurse_id, job_id, status').eq('id', applicationId).single()
+    const { data: app } = await supabase.from('applications').select('nurse_id, job_id, status, job_type').eq('id', applicationId).single()
     if (!app) return
     setAppStatus(app.status)
 
-    const { data: job } = await supabase.from('jobs').select('facility_id').eq('id', app.job_id).single()
+    const { data: job } = app.job_type === 'regular'
+      ? await supabase.from('regular_jobs').select('facility_id').eq('id', app.job_id).single()
+      : await supabase.from('jobs').select('facility_id').eq('id', app.job_id).single()
     const isFacility = data.user.id === job?.facility_id
     setIsFacilityUser(isFacility)
 

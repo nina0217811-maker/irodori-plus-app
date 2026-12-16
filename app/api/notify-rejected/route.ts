@@ -11,16 +11,15 @@ const supabase = createClient(
 
 export async function POST(req: NextRequest) {
   try {
-    const { nurseIds, facilityName, jobId, reason } = await req.json()
+    const { nurseIds, facilityName, jobId, reason, jobType } = await req.json()
     const me = await authUser(req)
     if (!me) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
     if (!(await isFacilityUser(me.id))) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
-    const { data: job } = await supabase
-      .from('jobs')
-      .select('work_date, time_from, time_to, facility_id')
-      .eq('id', jobId)
-      .single()
+    const isRegular = jobType === 'regular'
+    const { data: job } = isRegular
+      ? await supabase.from('regular_jobs').select('work_hours, work_days, facility_id').eq('id', jobId).single()
+      : await supabase.from('jobs').select('work_date, time_from, time_to, facility_id').eq('id', jobId).single()
 
     if (job?.facility_id !== me.id) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
@@ -58,8 +57,10 @@ export async function POST(req: NextRequest) {
               <div style="background: #F8FAFC; border-radius: 8px; padding: 16px; margin: 20px 0;">
                 <table style="width: 100%; border-collapse: collapse;">
                   <tr><td style="padding: 6px 0; color: #64748B; width: 120px;">施設名</td><td style="padding: 6px 0;">${facilityName}</td></tr>
-                  <tr><td style="padding: 6px 0; color: #64748B;">勤務日</td><td style="padding: 6px 0;">${job?.work_date ?? ''}</td></tr>
-                  <tr><td style="padding: 6px 0; color: #64748B;">時間</td><td style="padding: 6px 0;">${job?.time_from ?? ''}〜${job?.time_to ?? ''}</td></tr>
+                  ${isRegular
+                    ? `<tr><td style="padding: 6px 0; color: #64748B;">勤務</td><td style="padding: 6px 0;">${(job as any)?.work_hours ?? ''}（${(job as any)?.work_days ?? ''}）</td></tr>`
+                    : `<tr><td style="padding: 6px 0; color: #64748B;">勤務日</td><td style="padding: 6px 0;">${(job as any)?.work_date ?? ''}</td></tr>
+                  <tr><td style="padding: 6px 0; color: #64748B;">時間</td><td style="padding: 6px 0;">${(job as any)?.time_from ?? ''}〜${(job as any)?.time_to ?? ''}</td></tr>`}
                 </table>
               </div>
               <a href="https://irodori0305.jp/jobs" style="display: inline-block; padding: 12px 24px; background: #E07070; color: #fff; border-radius: 8px; text-decoration: none; font-weight: bold; margin-top: 8px;">他の求人を探す</a>
