@@ -65,9 +65,10 @@ export default function PostJobPage() {
         .select('address, facility_type')
         .eq('id', data.user.id)
         .maybeSingle()
-      if (facility?.address) {
-        setFacilityAddress(facility.address)
-        setForm(f => ({ ...f, address: facility.address, facility_type: facility.facility_type ?? '' }))
+      const cleanAddress = facility?.address && facility.address.trim().toUpperCase() !== 'NULL' ? facility.address : ''
+      if (cleanAddress) {
+        setFacilityAddress(cleanAddress)
+        setForm(f => ({ ...f, address: cleanAddress, facility_type: facility?.facility_type ?? '' }))
       }
     })
   }, [])
@@ -133,7 +134,7 @@ export default function PostJobPage() {
       is_urgent: form.is_urgent,
       tags: tagsArray,
       required_count: form.required_count,
-      address: form.address || facilityAddress,
+      address: form.address || facilityAddress || null,
       status: 'open',
     }).select()
 
@@ -144,8 +145,9 @@ export default function PostJobPage() {
         .eq('id', userId)
         .maybeSingle()
 
+      const cleanFacilityAddress = facilityData?.address && facilityData.address.trim().toUpperCase() !== 'NULL' ? facilityData.address : ''
       const facilityName = facilityData?.facility_name ?? ''
-      const address = form.address || facilityData?.address || ''
+      const address = form.address || cleanFacilityAddress || ''
       const wageLabel = form.wage_type === 'hourly'
         ? `時給 ¥${parseInt(form.wage_amount).toLocaleString()}${estimate ? `（想定日給 ¥${estimate.toLocaleString()}）` : ''}`
         : `日給 ¥${parseInt(form.wage_amount).toLocaleString()}`
