@@ -2,7 +2,14 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 
-type Tab = "nurses" | "facilities" | "jobs" | "sales"
+type Tab = "nurses" | "facilities" | "jobs" | "applications" | "sales"
+
+const statusLabel: Record<string, string> = {
+  pending: "審査中",
+  accepted: "採用確定",
+  rejected: "不採用",
+  cancelled: "キャンセル",
+}
 
 export default function AdminDashboard() {
   const router = useRouter()
@@ -10,6 +17,8 @@ export default function AdminDashboard() {
   const [nurses, setNurses] = useState<any[]>([])
   const [facilities, setFacilities] = useState<any[]>([])
   const [jobStats, setJobStats] = useState<any[]>([])
+  const [applications, setApplications] = useState<any[]>([])
+  const [chatModal, setChatModal] = useState<{ applicationId: string; label: string } | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -30,10 +39,11 @@ export default function AdminDashboard() {
     setLoading(true)
     const res = await fetch("/api/admin/dashboard")
     if (res.status === 401) { router.push("/admin"); return }
-    const { nurses: nurseData, facilities: facilityData, jobs: jobData, regularJobs: regularJobData, facilityNames } = await res.json()
+    const { nurses: nurseData, facilities: facilityData, jobs: jobData, regularJobs: regularJobData, facilityNames, applications: applicationData } = await res.json()
 
     setNurses(nurseData || [])
     setFacilities(facilityData || [])
+    setApplications(applicationData || [])
 
     const fnMap: Record<string, string> = {}
     ;(facilityNames || []).forEach((f: any) => { fnMap[f.id] = f.facility_name })
@@ -64,6 +74,7 @@ export default function AdminDashboard() {
     { key: "nurses", label: "看護師" },
     { key: "facilities", label: "施設・課金" },
     { key: "jobs", label: "求人・貢献度" },
+    { key: "applications", label: "応募" },
     { key: "sales", label: "売上" },
   ]
 
@@ -252,9 +263,95 @@ export default function AdminDashboard() {
               </div>
             )}
 
+            {tab === "applications" && (
+              <div>
+                <div style={{ color: "#888", fontSize: "13px", marginBottom: "16px" }}>
+                  応募件数：<span style={{ color: "#a78bfa", fontWeight: "700" }}>{applications.length}</span> 件（単発・正社員すべて）
+                </div>
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr>
+                      <th style={th}>日時</th>
+                      <th style={th}>看護師</th>
+                      <th style={th}>施設</th>
+                      <th style={th}>求人</th>
+                      <th style={th}>種別</th>
+                      <th style={th}>状態</th>
+                      <th style={th}>チャット</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {applications.map((a, i) => (
+                      <tr key={i}>
+                        <td style={td}>{a.applied_at ? new Date(a.applied_at).toLocaleString("ja-JP") : "-"}</td>
+                        <td style={td}>{a.nurse_name}</td>
+                        <td style={td}>{a.facility_name}</td>
+                        <td style={td}>{a.job_label}</td>
+                        <td style={td}>{a.job_type === "regular" ? "正社員・パート" : "単発"}</td>
+                        <td style={td}>
+                          <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: "20px", fontSize: "12px", background: a.status === "accepted" ? "#D1FAE5" : a.status === "rejected" ? "#FEE2E2" : "#1a1a1a", color: a.status === "accepted" ? "#065F46" : a.status === "rejected" ? "#991B1B" : "#888" }}>
+                            {statusLabel[a.status] ?? a.status}
+                          </span>
+                        </td>
+                        <td style={td}>
+                          <button onClick={() => setChatModal({ applicationId: a.id, label: `${a.nurse_name} ⇄ ${a.facility_name}` })}
+                            style={{ padding: "3px 10px", borderRadius: "6px", border: "1px solid #a78bfa", background: "none", color: "#a78bfa", fontSize: "12px", cursor: "pointer" }}>見る</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
             {tab === "sales" && <SalesTab facilities={facilities} />}
           </>
         )}
+      </div>
+
+      {chatModal && <ChatModal applicationId={chatModal.applicationId} label={chatModal.label} onClose={() => setChatModal(null)} call={call} />}
+    </div>
+  )
+}
+
+function ChatModal({ applicationId, label, onClose, call }: { applicationId: string; label: string; onClose: () => void; call: (body: any) => Promise<any> }) {
+  const [messages, setMessages] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    call({ action: "get_messages", applicationId }).then((res) => {
+      setMessages(res?.messages || [])
+      setLoading(false)
+    })
+  }, [applicationId])
+
+  return (
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "12px", width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column" }}>
+        <div style={{ padding: "16px 20px", borderBottom: "1px solid #2a2a2a", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ color: "#e5e5e5", fontWeight: "600", fontSize: "14px" }}>{label}</span>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: "#888", fontSize: "18px", cursor: "pointer" }}>×</button>
+        </div>
+        <div style={{ padding: "16px 20px", overflowY: "auto", flex: 1 }}>
+          {loading ? (
+            <div style={{ color: "#888", textAlign: "center", padding: "20px" }}>読み込み中...</div>
+          ) : messages.length === 0 ? (
+            <div style={{ color: "#888", textAlign: "center", padding: "20px" }}>まだメッセージはありません</div>
+          ) : (
+            messages.map((m, i) => (
+              <div key={i} style={{ marginBottom: "12px", display: "flex", justifyContent: m.sender === "facility" ? "flex-end" : "flex-start" }}>
+                <div style={{ maxWidth: "75%" }}>
+                  <div style={{ fontSize: "11px", color: "#666", marginBottom: "2px", textAlign: m.sender === "facility" ? "right" : "left" }}>
+                    {m.sender === "facility" ? "施設" : m.sender === "nurse" ? "看護師" : "不明"}　{new Date(m.created_at).toLocaleString("ja-JP")}
+                  </div>
+                  <div style={{ background: m.sender === "facility" ? "#a78bfa" : "#2a2a2a", color: m.sender === "facility" ? "#fff" : "#e5e5e5", padding: "8px 12px", borderRadius: "10px", fontSize: "13px", whiteSpace: "pre-wrap" }}>
+                    {m.body || (m.image_url ? "📷 画像" : "")}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
     </div>
   )
