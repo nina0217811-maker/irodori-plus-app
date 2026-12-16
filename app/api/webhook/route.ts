@@ -30,6 +30,7 @@ export async function POST(req: NextRequest) {
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object as Stripe.Checkout.Session
     const facilityId = session.metadata?.facilityId
+    const plan = session.metadata?.plan
     const subscriptionId = session.subscription as string | null
 
     if (facilityId) {
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest) {
         .update({
           plan_status: 'active',
           is_subscribed: true,
+          ...(plan ? { subscription_plan: plan } : {}),
           ...(subscriptionId ? { stripe_subscription_id: subscriptionId } : {}),
         })
         .eq('id', facilityId)

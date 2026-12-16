@@ -167,6 +167,7 @@ export default function AdminDashboard() {
                             style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #a78bfa', background: '#1a1a1a', color: '#a78bfa', fontSize: '12px', cursor: 'pointer' }}
                           >
                             <option value="none">未契約</option>
+                            <option value="campaign">キャンペーン（旧ライト）</option>
                             <option value="ume">ライト</option>
                             <option value="take">スタンダード</option>
                             <option value="matsu_monthly">プレミアム</option>
@@ -273,7 +274,7 @@ function SalesTab({ facilities }: { facilities: any[] }) {
   if (loading) return <div style={{ color: "#888", padding: "40px", textAlign: "center" }}>Stripeデータ取得中...</div>
 
   const activeCount = sales?.activeSubscriptions ?? 0
-  const mrr = facilities.filter(f => f.plan_status === "active" && f.id !== "2f22fea3-4f1f-4fac-9053-1f8d4b14f523" && f.id !== "b73dabe5-71a3-4b44-b18c-b73ff5678386").reduce((sum, f) => { const prices: Record<string, number> = { ume: 11000, take: 29800, matsu_monthly: 39800 }; return sum + (prices[f.subscription_plan] ?? 0) }, 0)
+  const mrr = facilities.filter(f => f.plan_status === "active" && f.id !== "2f22fea3-4f1f-4fac-9053-1f8d4b14f523" && f.id !== "b73dabe5-71a3-4b44-b18c-b73ff5678386").reduce((sum, f) => { const prices: Record<string, number> = { campaign: 11000, ume: 11000, take: 29800, matsu_monthly: 39800 }; return sum + (prices[f.subscription_plan] ?? 0) }, 0)
 
   return (
     <div>
