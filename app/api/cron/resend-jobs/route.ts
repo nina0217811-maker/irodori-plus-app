@@ -6,17 +6,22 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-// 毎月1日に、掲載中（単発: open / 常勤・パート: open）の求人をまとめてLINEで再通知する。
+// 毎月1日に、掲載中の求人をまとめてLINEで再通知する。
+// 単発求人は status が open でも勤務日が過ぎたまま放置されているケースがあるため、
+// 当日以降の勤務日のものだけを対象にする。常勤・パートは status open のみで判定。
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get('authorization')
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   }
   try {
+    const today = new Date().toISOString().slice(0, 10)
+
     const { data: spotJobs } = await supabase
       .from('jobs')
       .select('id, work_date, time_from, time_to, facility_type, wage_amount, wage_type')
       .eq('status', 'open')
+      .gte('work_date', today)
       .order('work_date', { ascending: true })
 
     const { data: regularJobs } = await supabase

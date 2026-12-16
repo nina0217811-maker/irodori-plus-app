@@ -9,7 +9,9 @@ const supabase = createClient(
 const resend = new Resend(process.env.RESEND_API_KEY)
 
 // 応募から48時間以上「審査中」のまま放置されている施設にリマインドメールを送る。
-// 初回は48時間経過時点、以降は前回リマインドから7日経っても審査中のままなら繰り返し送信する。
+// 初回は48時間経過時点、以降は前回リマインドから7日経っても審査中のままなら繰り返し送信する（最大3回まで）。
+const MAX_REMINDERS = 3
+
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get('authorization')
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -21,8 +23,9 @@ export async function GET(req: NextRequest) {
 
     const { data: apps } = await supabase
       .from('applications')
-      .select('id, nurse_id, job_id, job_type, applied_at, reminded_at')
+      .select('id, nurse_id, job_id, job_type, applied_at, reminded_at, reminder_count')
       .eq('status', 'pending')
+      .lt('reminder_count', MAX_REMINDERS)
       .lte('applied_at', firstThreshold)
       .or(`reminded_at.is.null,reminded_at.lte.${repeatThreshold}`)
 
@@ -66,12 +69,10 @@ export async function GET(req: NextRequest) {
         html: `<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; color: #1A2235;"><div style="background: linear-gradient(135deg, #E07070, #C0727A); padding: 24px; border-radius: 12px 12px 0 0;"><h2 style="color: #fff; margin: 0;">⏳ 応募への返信がまだです</h2></div><div style="background: #fff; padding: 24px; border: 1px solid #EDE0E0; border-top: none; border-radius: 0 0 12px 12px;"><p>${nurseName}さんから応募があってから${waitingDays}日が経ちましたが、まだ採用・不採用の返信がありません。</p><div style="background: #FBF7F7; border-radius: 8px; padding: 16px; margin: 16px 0;"><div>🏥 求人：${jobLabel}</div></div><p>返信が遅れるほど、他の求人に流れてしまう可能性が高くなります。早めのご確認をお願いします。</p><a href="https://irodori0305.jp/dashboard" style="display: inline-block; padding: 12px 24px; background: #E07070; color: #fff; border-radius: 8px; text-decoration: none; font-weight: bold;">応募を確認する</a></div></div>`,
       })
 
+      await supabase.from('applications').update({ reminded_at: new Date().toISOString(), reminder_count: (app.reminder_count ?? 0) + 1 }).eq('id', app.id)
+
       reminded++
       remindedIds.push(app.id)
-    }
-
-    if (remindedIds.length > 0) {
-      await supabase.from('applications').update({ reminded_at: new Date().toISOString() }).in('id', remindedIds)
     }
 
     return NextResponse.json({ success: true, reminded })
