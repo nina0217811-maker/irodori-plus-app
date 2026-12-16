@@ -24,10 +24,15 @@ export default function FacilityPayslipContent() {
   const [rows, setRows] = useState<PayslipRow[]>([])
   const [facilityName, setFacilityName] = useState('')
   const [loading, setLoading] = useState(true)
+  const [paramsMissing, setParamsMissing] = useState(false)
 
   useEffect(() => {
     const init = async () => {
-      if (!facilityId || !year || !month) return
+      if (!facilityId || !year || !month) {
+        setParamsMissing(true)
+        setLoading(false)
+        return
+      }
 
       const { data: facility } = await supabase
         .from('facility_profiles_public')
@@ -99,6 +104,14 @@ export default function FacilityPayslipContent() {
   const issueDate = new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' })
 
   if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', fontFamily: 'sans-serif', color: '#64748B' }}>読み込み中...</div>
+
+  if (paramsMissing) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', fontFamily: 'sans-serif', color: '#94A3B8', textAlign: 'center', padding: 24 }}>
+        明細を表示できませんでした。施設ダッシュボードの「今月の支払い明細」ボタンからもう一度開いてください。
+      </div>
+    )
+  }
 
   return (
     <>
