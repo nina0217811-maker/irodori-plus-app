@@ -5,6 +5,10 @@
       "schedule": "0 8 * * *"
     },
     {
+      "path": "/api/cron/remind-pending",
+      "schedule": "0 1 * * *"
+    },
+    {
       "path": "/api/publish-scheduled-features",
       "schedule": "0 * * * *"
     }

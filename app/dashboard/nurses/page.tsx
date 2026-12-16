@@ -16,6 +16,8 @@ type Nurse = {
   job_status: string | null
 }
 
+type RatingInfo = { avg: number; count: number }
+
 type Job = { id: string; work_date: string; time_from: string; time_to: string; wage_amount: number }
 
 const STATUS_MAP: Record<string, { label: string; color: string; bg: string }> = {
@@ -31,6 +33,7 @@ const STATUSES = ['looking_for_part', 'looking_for_job', 'looking_for_both']
 export default function NursesPage() {
   const router = useRouter()
   const [nurses, setNurses] = useState<Nurse[]>([])
+  const [ratings, setRatings] = useState<Record<string, RatingInfo>>({})
   const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(true)
   const [userId, setUserId] = useState('')
@@ -66,6 +69,17 @@ export default function NursesPage() {
       // 看護師一覧
       const { data: nurseData } = await supabase.from('nurse_profiles').select('id, name, license, experience_years, areas, skills, license_url, job_status').not('name', 'is', null)
       setNurses((nurseData ?? []).filter((n: any) => n.job_status !== 'not_looking'))
+
+      // 評価（他施設からのものも含む全件。誰でも見られるポリシーなので一覧に出して問題ない）
+      const { data: reviewData } = await supabase.from('reviews').select('nurse_id, rating')
+      const ratingMap: Record<string, RatingInfo> = {}
+      ;(reviewData ?? []).forEach((r: any) => {
+        if (!ratingMap[r.nurse_id]) ratingMap[r.nurse_id] = { avg: 0, count: 0 }
+        ratingMap[r.nurse_id].avg += r.rating
+        ratingMap[r.nurse_id].count += 1
+      })
+      Object.values(ratingMap).forEach(v => { v.avg = v.avg / v.count })
+      setRatings(ratingMap)
 
       // 自分の求人
       const { data: jobData } = await supabase.from('jobs').select('id, work_date, time_from, time_to, wage_amount').eq('facility_id', user.id).eq('status', 'open').order('work_date', { ascending: true })
@@ -177,6 +191,12 @@ export default function NursesPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
                       <span style={{ fontSize: 15, fontWeight: 700 }}>{canScout ? nurse.name : '――'}</span>
                       <span style={{ background: st.bg, color: st.color, padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600 }}>{st.label}</span>
+                      {ratings[nurse.id] && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, background: '#FDF0F0', color: '#C45A5A', padding: '2px 10px', borderRadius: 20, fontSize: 11, fontWeight: 700 }}>
+                          ★ {ratings[nurse.id].avg.toFixed(1)}
+                          <span style={{ color: '#94A3B8', fontWeight: 400 }}>({ratings[nurse.id].count}件)</span>
+                        </span>
+                      )}
                     </div>
                     <div style={{ fontSize: 12, color: '#64748B', marginBottom: 6 }}>
                       {nurse.license === 'rn' ? '正看護師' : '准看護師'}
