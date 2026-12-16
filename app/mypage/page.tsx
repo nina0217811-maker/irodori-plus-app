@@ -120,7 +120,7 @@ function MyPageContent() {
         const jobIds = apps.map((a: any) => a.job_id)
         const { data: jobs } = await supabase.from('jobs').select('id, work_date, time_from, time_to, wage_amount, facility_id, hire_flow').in('id', jobIds)
         const facilityIds = [...new Set((jobs ?? []).map((j: any) => j.facility_id))]
-        const { data: facilities } = await supabase.from('facilities').select('id, facility_name, facility_type').in('id', facilityIds)
+        const { data: facilities } = await supabase.from('facility_profiles_public').select('id, facility_name, facility_type').in('id', facilityIds)
         setApplications(apps.map((app: any) => {
           const job = (jobs ?? []).find((j: any) => j.id === app.job_id)
           const fac = (facilities ?? []).find((f: any) => f.id === job?.facility_id)
@@ -139,7 +139,7 @@ function MyPageContent() {
         const fJobIds = favs.map((f: any) => f.job_id)
         const { data: fJobs } = await supabase.from('jobs').select('id, work_date, wage_amount, facility_id').in('id', fJobIds)
         const fFacIds = [...new Set((fJobs ?? []).map((j: any) => j.facility_id))]
-        const { data: fFacs } = await supabase.from('facilities').select('id, facility_name, facility_type').in('id', fFacIds)
+        const { data: fFacs } = await supabase.from('facility_profiles_public').select('id, facility_name, facility_type').in('id', fFacIds)
         setFavorites((fJobs ?? []).map((j: any) => {
           const fac = (fFacs ?? []).find((f: any) => f.id === j.facility_id)
           return { job_id: j.id, work_date: j.work_date, wage_amount: j.wage_amount, facility_name: fac?.facility_name ?? '—', facility_type: fac?.facility_type ?? '' }
@@ -149,7 +149,7 @@ function MyPageContent() {
       const { data: scoutData } = await supabase.from('scouts').select('id, message, status, created_at, job_id, facility_id').eq('nurse_id', user.id).order('created_at', { ascending: false })
       if (scoutData && scoutData.length > 0) {
         const facilityIds2 = [...new Set(scoutData.map((s: any) => s.facility_id))]
-        const { data: facs2 } = await supabase.from('facilities').select('id, facility_name').in('id', facilityIds2)
+        const { data: facs2 } = await supabase.from('facility_profiles_public').select('id, facility_name').in('id', facilityIds2)
         const fMap: Record<string, string> = {}
         facs2?.forEach((f: any) => { fMap[f.id] = f.facility_name })
         setScouts(scoutData.map((s: any) => ({ ...s, facility_name: fMap[s.facility_id] ?? '—' })))

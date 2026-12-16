@@ -28,7 +28,7 @@ export default function TaxPdfContent() {
         const { data: jobs } = await supabase.from('jobs').select('id, work_date, wage_amount, wage_type, time_from, time_to, facility_id').in('id', jobIds).like('work_date', `${year}-%`)
         if (jobs && jobs.length > 0) {
           const fIds = [...new Set(jobs.map((j: any) => j.facility_id))]
-          const { data: facs } = await supabase.from('facilities').select('id, facility_name').in('id', fIds)
+          const { data: facs } = await supabase.from('facility_profiles_public').select('id, facility_name').in('id', fIds)
           const fMap: Record<string, string> = {}
           facs?.forEach((f: any) => { fMap[f.id] = f.facility_name })
           const calcAmt = (j: any) => {

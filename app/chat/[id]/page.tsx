@@ -62,7 +62,7 @@ export default function ChatPage() {
       const { data: np } = await supabase.from('nurse_profiles').select('name').eq('id', app.nurse_id).maybeSingle()
       setOtherName(np?.name ?? '看護師')
     } else {
-      const { data: fac } = await supabase.from('facilities').select('facility_name').eq('id', job?.facility_id).maybeSingle()
+      const { data: fac } = await supabase.from('facility_profiles_public').select('facility_name').eq('id', job?.facility_id).maybeSingle()
       setOtherName(fac?.facility_name ?? '施設')
     }
   }

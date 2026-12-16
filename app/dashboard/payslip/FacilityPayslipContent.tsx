@@ -30,7 +30,7 @@ export default function FacilityPayslipContent() {
       if (!facilityId || !year || !month) return
 
       const { data: facility } = await supabase
-        .from('facilities')
+        .from('facility_profiles_public')
         .select('facility_name')
         .eq('id', facilityId)
         .maybeSingle()

@@ -67,7 +67,7 @@ export default function HomePage() {
       let facilityMap: Record<string, string> = {}
       if (facilityIds.length > 0) {
         const { data: facilities } = await supabase
-          .from('facilities')
+          .from('facility_profiles_public')
           .select('id, facility_name')
           .in('id', facilityIds)
         facilities?.forEach(f => { facilityMap[f.id] = f.facility_name })

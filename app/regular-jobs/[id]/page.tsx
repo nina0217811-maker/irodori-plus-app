@@ -71,7 +71,7 @@ export default function RegularJobDetailPage() {
       if (!jobData) { setLoading(false); return }
 
       const { data: facilityData } = await supabase
-        .from('facilities')
+        .from('facility_profiles_public')
         .select('facility_name, facility_type')
         .eq('id', jobData.facility_id)
         .maybeSingle()

@@ -40,7 +40,7 @@ export default function PayslipContent() {
         const { data: jobs } = await supabase.from('jobs').select('id, work_date, time_from, time_to, wage_type, wage_amount, facility_id').in('id', jobIds).like('work_date', `${monthStr}%`)
         if (jobs && jobs.length > 0) {
           const facilityIds = [...new Set(jobs.map((j: any) => j.facility_id))]
-          const { data: facilities } = await supabase.from('facilities').select('id, facility_name').in('id', facilityIds)
+          const { data: facilities } = await supabase.from('facility_profiles_public').select('id, facility_name').in('id', facilityIds)
           const facilityMap: Record<string, string> = {}
           facilities?.forEach((f: any) => { facilityMap[f.id] = f.facility_name })
           setItems(jobs.sort((a: any, b: any) => a.work_date.localeCompare(b.work_date)).map((j: any) => ({

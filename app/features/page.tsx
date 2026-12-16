@@ -32,7 +32,7 @@ export default function FeaturesPage() {
         .order('created_at', { ascending: false })
       if (data && data.length > 0) {
         const facilityIds = [...new Set(data.map((f: any) => f.facility_id))]
-        const { data: facs } = await supabase.from('facilities').select('id, facility_name, facility_type').in('id', facilityIds)
+        const { data: facs } = await supabase.from('facility_profiles_public').select('id, facility_name, facility_type').in('id', facilityIds)
         const fMap: Record<string, any> = {}
         facs?.forEach((x: any) => { fMap[x.id] = x })
         setFeatures(data.map((f: any) => ({ ...f, facilities: fMap[f.facility_id] ?? null })))

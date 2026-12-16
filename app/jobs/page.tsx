@@ -77,7 +77,7 @@ export default function JobsPage() {
 
     const facilityIds = [...new Set(jobData.map(j => j.facility_id).filter(Boolean))]
     const { data: facilitiesData } = await supabase
-      .from('facilities')
+      .from('facility_profiles_public')
       .select('id, facility_name, address')
       .in('id', facilityIds)
 

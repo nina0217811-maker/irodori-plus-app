@@ -36,7 +36,7 @@ export default function RegularJobsPage() {
 
       const facilityIds = [...new Set(jobsData.map(j => j.facility_id).filter(Boolean))]
       const { data: facilitiesData } = await supabase
-        .from('facilities')
+        .from('facility_profiles_public')
         .select('id, facility_name, facility_type')
         .in('id', facilityIds)
 

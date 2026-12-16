@@ -32,7 +32,7 @@ export default function FeatureDetailPage() {
         .eq('id', id)
         .single()
       if (data) {
-        const { data: fac } = await supabase.from('facilities').select('facility_name, facility_type, address').eq('id', data.facility_id).maybeSingle()
+        const { data: fac } = await supabase.from('facility_profiles_public').select('facility_name, facility_type, address').eq('id', data.facility_id).maybeSingle()
         setFeature({ ...data, facilities: fac ?? null })
 
         if (data.linked_job_ids?.length > 0) {
