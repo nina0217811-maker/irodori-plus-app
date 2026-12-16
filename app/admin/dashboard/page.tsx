@@ -11,6 +11,88 @@ const statusLabel: Record<string, string> = {
   cancelled: "キャンセル",
 }
 
+// 色・余白・文字サイズをここに集約。サイト本体のコーラル(#E07070)を踏襲し、
+// 管理画面だけ別系統のダーク×紫にならないよう揃えている。
+const c = {
+  bg: "#FAF6F3",
+  surface: "#FFFFFF",
+  border: "#E8DEDC",
+  borderSoft: "#F1E9E7",
+  text: "#2B2420",
+  textMuted: "#8C7F79",
+  accent: "#E07070",
+  accentDark: "#C45A5A",
+  accentSoft: "#FBF0EF",
+  success: "#1F7A5C",
+  successBg: "#E3F5EC",
+  danger: "#B83A3A",
+  dangerBg: "#FBE8E8",
+  warning: "#9A6B12",
+  warningBg: "#FBF0D9",
+  neutralBg: "#F2ECEA",
+}
+
+const th = {
+  textAlign: "left" as const,
+  padding: "11px 18px",
+  color: c.textMuted,
+  fontSize: "12px",
+  fontWeight: 600 as const,
+  borderBottom: `1px solid ${c.border}`,
+  whiteSpace: "nowrap" as const,
+}
+const td = { padding: "14px 18px", fontSize: "13.5px", color: c.text, verticalAlign: "middle" as const }
+const trBorder = { borderBottom: `1px solid ${c.borderSoft}` }
+
+function Pill({ tone, children }: { tone: "success" | "danger" | "warning" | "neutral"; children: React.ReactNode }) {
+  const map = {
+    success: { bg: c.successBg, fg: c.success },
+    danger: { bg: c.dangerBg, fg: c.danger },
+    warning: { bg: c.warningBg, fg: c.warning },
+    neutral: { bg: c.neutralBg, fg: c.textMuted },
+  }
+  const { bg, fg } = map[tone]
+  return (
+    <span style={{ display: "inline-block", padding: "3px 11px", borderRadius: "999px", fontSize: "12px", fontWeight: 600, background: bg, color: fg }}>
+      {children}
+    </span>
+  )
+}
+
+function Card({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={{ background: c.surface, border: `1px solid ${c.border}`, borderRadius: "14px", overflow: "hidden" }}>
+      {children}
+    </div>
+  )
+}
+
+function Summary({ children }: { children: React.ReactNode }) {
+  return <div style={{ color: c.textMuted, fontSize: "13px", marginBottom: "14px" }}>{children}</div>
+}
+
+function Table({ children }: { children: React.ReactNode }) {
+  return (
+    <Card>
+      <table style={{ width: "100%", borderCollapse: "collapse" }}>{children}</table>
+    </Card>
+  )
+}
+
+function ActionBtn({ tone, onClick, children }: { tone: "danger" | "accent" | "neutral" | "warning"; onClick: () => void; children: React.ReactNode }) {
+  const styles = {
+    danger: { border: `1px solid #E8B4B4`, color: c.danger, background: "none" },
+    accent: { border: `1px solid ${c.accent}`, color: c.accentDark, background: "none" },
+    neutral: { border: `1px solid ${c.border}`, color: c.textMuted, background: "none" },
+    warning: { border: `1px solid #E3C77E`, color: c.warning, background: "none" },
+  }
+  return (
+    <button onClick={onClick} style={{ ...styles[tone], padding: "4px 12px", borderRadius: "7px", fontSize: "12px", cursor: "pointer", fontWeight: 600 }}>
+      {children}
+    </button>
+  )
+}
+
 export default function AdminDashboard() {
   const router = useRouter()
   const [tab, setTab] = useState<Tab>("nurses")
@@ -78,37 +160,46 @@ export default function AdminDashboard() {
     { key: "sales", label: "売上" },
   ]
 
-  const th = { textAlign: "left" as const, padding: "10px 16px", background: "#1a1a1a", color: "#888", fontSize: "12px", borderBottom: "1px solid #2a2a2a" }
-  const td = { padding: "12px 16px", borderBottom: "1px solid #1f1f1f", fontSize: "14px" }
-
   return (
-    <div style={{ minHeight: "100vh", background: "#0f0f0f", color: "#e5e5e5", fontFamily: "'Noto Sans JP',sans-serif" }}>
-      <div style={{ background: "#1a1a1a", borderBottom: "1px solid #2a2a2a", padding: "16px 32px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <span style={{ color: "#a78bfa", fontWeight: "700", fontSize: "16px" }}>IRODORI+ 管理画面</span>
-        <button onClick={() => router.push("/admin/features")} style={{ background: "#E07070", border: "none", borderRadius: "6px", color: "#fff", padding: "6px 14px", cursor: "pointer", fontSize: "13px", fontWeight: "700" }}>📰 特集管理</button>
-        <button onClick={async () => { await fetch("/api/admin-auth", { method: "DELETE" }); router.push("/admin") }} style={{ background: "none", border: "1px solid #2a2a2a", borderRadius: "6px", color: "#888", padding: "6px 14px", cursor: "pointer", fontSize: "13px" }}>ログアウト</button>
+    <div style={{ minHeight: "100vh", background: c.bg, color: c.text, fontFamily: "'Noto Sans JP',sans-serif" }}>
+      <div style={{ background: c.surface, borderBottom: `1px solid ${c.border}`, padding: "16px 32px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <span style={{ color: c.accentDark, fontWeight: 700, fontSize: "16px" }}>irodori+ 管理画面</span>
+        <div style={{ display: "flex", gap: "10px" }}>
+          <button onClick={() => router.push("/admin/features")} style={{ background: c.accent, border: "none", borderRadius: "7px", color: "#fff", padding: "7px 16px", cursor: "pointer", fontSize: "13px", fontWeight: 700 }}>特集管理</button>
+          <button onClick={async () => { await fetch("/api/admin-auth", { method: "DELETE" }); router.push("/admin") }} style={{ background: "none", border: `1px solid ${c.border}`, borderRadius: "7px", color: c.textMuted, padding: "7px 16px", cursor: "pointer", fontSize: "13px" }}>ログアウト</button>
+        </div>
       </div>
 
-      <div style={{ display: "flex", gap: "4px", padding: "24px 32px 0" }}>
+      <div style={{ display: "flex", gap: "4px", padding: "20px 32px 0", borderBottom: `1px solid ${c.border}` }}>
         {tabs.map(t => (
           <button key={t.key} onClick={() => setTab(t.key as Tab)}
-            style={{ background: tab === t.key ? "#a78bfa" : "#1a1a1a", border: "1px solid " + (tab === t.key ? "#a78bfa" : "#2a2a2a"), borderRadius: "8px 8px 0 0", color: tab === t.key ? "#fff" : "#888", padding: "10px 20px", cursor: "pointer", fontSize: "13px", fontWeight: tab === t.key ? "600" : "400" }}>
+            style={{
+              background: "none",
+              border: "none",
+              borderBottom: tab === t.key ? `2px solid ${c.accent}` : "2px solid transparent",
+              color: tab === t.key ? c.accentDark : c.textMuted,
+              padding: "10px 16px 12px",
+              cursor: "pointer",
+              fontSize: "13.5px",
+              fontWeight: tab === t.key ? 700 : 500,
+              marginBottom: "-1px",
+            }}>
             {t.label}
           </button>
         ))}
       </div>
 
-      <div style={{ padding: "24px 32px" }}>
+      <div style={{ padding: "28px 32px" }}>
         {loading ? (
-          <div style={{ color: "#888", padding: "40px", textAlign: "center" }}>読み込み中...</div>
+          <div style={{ color: c.textMuted, padding: "60px", textAlign: "center", fontSize: "13px" }}>読み込み中...</div>
         ) : (
           <>
             {tab === "nurses" && (
               <div>
-                <div style={{ color: "#888", fontSize: "13px", marginBottom: "16px" }}>
-                  登録看護師数：<span style={{ color: "#a78bfa", fontWeight: "700" }}>{nurses.length}</span> 名
-                </div>
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <Summary>
+                  登録看護師数：<span style={{ color: c.accentDark, fontWeight: 700 }}>{nurses.length}</span> 名
+                </Summary>
+                <Table>
                   <thead>
                     <tr>
                       <th style={th}>名前</th>
@@ -119,42 +210,38 @@ export default function AdminDashboard() {
                   </thead>
                   <tbody>
                     {nurses.map((n, i) => (
-                      <tr key={i}>
+                      <tr key={i} style={trBorder}>
                         <td style={td}>{n.name || "-"}</td>
                         <td style={td}>
-                          <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: "20px", fontSize: "12px", background: n.is_suspended ? "#FEE2E2" : "#D1FAE5", color: n.is_suspended ? "#991B1B" : "#065F46" }}>
-                            {n.is_suspended ? "停止中" : "有効"}
-                          </span>
+                          <Pill tone={n.is_suspended ? "danger" : "success"}>{n.is_suspended ? "停止中" : "有効"}</Pill>
                         </td>
                         <td style={td}>
-                          <button onClick={async () => {
+                          <ActionBtn tone={n.is_suspended ? "accent" : "danger"} onClick={async () => {
                             if (!confirm((n.is_suspended ? "停止解除" : "停止") + "しますか？")) return
                             await call({ action: "toggle_nurse_suspend", id: n.id, suspended: !n.is_suspended })
                             fetchAll()
-                          }} style={{ padding: "3px 10px", borderRadius: "6px", border: "none", background: n.is_suspended ? "#065F46" : "#991B1B", color: "#fff", fontSize: "12px", cursor: "pointer" }}>
-                            {n.is_suspended ? "解除" : "停止"}
-                          </button>
+                          }}>{n.is_suspended ? "解除" : "停止"}</ActionBtn>
                         </td>
                         <td style={td}>
-                          <button onClick={async () => {
+                          <ActionBtn tone="danger" onClick={async () => {
                             if (!confirm("削除しますか？この操作は取り消せません")) return
                             await call({ action: "delete_nurse", id: n.id })
                             fetchAll()
-                          }} style={{ padding: "3px 10px", borderRadius: "6px", border: "1px solid #fca5a5", background: "none", color: "#ef4444", fontSize: "12px", cursor: "pointer" }}>削除</button>
+                          }}>削除</ActionBtn>
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Table>
               </div>
             )}
 
             {tab === "facilities" && (
               <div>
-                <div style={{ color: "#888", fontSize: "13px", marginBottom: "16px" }}>
-                  登録施設数：<span style={{ color: "#a78bfa", fontWeight: "700" }}>{facilities.length}</span> 施設
-                </div>
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <Summary>
+                  登録施設数：<span style={{ color: c.accentDark, fontWeight: 700 }}>{facilities.length}</span> 施設
+                </Summary>
+                <Table>
                   <thead>
                     <tr>
                       <th style={th}>施設名</th>
@@ -166,7 +253,7 @@ export default function AdminDashboard() {
                   </thead>
                   <tbody>
                     {facilities.map((f, i) => (
-                      <tr key={i}>
+                      <tr key={i} style={trBorder}>
                         <td style={td}>{f.facility_name || "-"}</td>
                         <td style={td}>
                           <select
@@ -175,7 +262,7 @@ export default function AdminDashboard() {
                               await call({ action: "update_facility_plan", id: f.id, plan: e.target.value })
                               fetchAll()
                             }}
-                            style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #a78bfa', background: '#1a1a1a', color: '#a78bfa', fontSize: '12px', cursor: 'pointer' }}
+                            style={{ padding: '5px 10px', borderRadius: '7px', border: `1px solid ${c.accent}`, background: c.accentSoft, color: c.accentDark, fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
                           >
                             <option value="none">未契約</option>
                             <option value="campaign">キャンペーン（旧ライト）</option>
@@ -191,40 +278,40 @@ export default function AdminDashboard() {
                               fetchAll()
                             }}
                             style={{
-                              padding: "3px 12px", borderRadius: "6px", fontSize: "12px", cursor: "pointer",
-                              background: f.allow_regular_jobs ? "#065F46" : "#1a1a1a",
-                              color: f.allow_regular_jobs ? "#fff" : "#888",
-                              border: f.allow_regular_jobs ? "none" : "1px solid #2a2a2a",
+                              padding: "4px 13px", borderRadius: "7px", fontSize: "12px", fontWeight: 600, cursor: "pointer",
+                              background: f.allow_regular_jobs ? c.successBg : c.neutralBg,
+                              color: f.allow_regular_jobs ? c.success : c.textMuted,
+                              border: "none",
                             }}
                           >
                             {f.allow_regular_jobs ? "許可中" : "制限中"}
                           </button>
                         </td>
                         <td style={td}>
-                          <button onClick={async () => {
+                          <ActionBtn tone="warning" onClick={async () => {
                             if (!confirm("この施設の全求人を強制停止しますか？")) return
                             await call({ action: "close_jobs_by_facility", facilityId: f.id })
                             alert("全求人を停止しました")
-                          }} style={{ padding: "3px 10px", borderRadius: "6px", border: "1px solid #FCD34D", background: "none", color: "#F59E0B", fontSize: "12px", cursor: "pointer" }}>強制停止</button>
+                          }}>強制停止</ActionBtn>
                         </td>
                         <td style={td}>
-                          <button onClick={async () => {
+                          <ActionBtn tone="danger" onClick={async () => {
                             if (!confirm("この施設を削除しますか？この操作は取り消せません")) return
                             await call({ action: "delete_facility", id: f.id })
                             fetchAll()
-                          }} style={{ padding: "3px 10px", borderRadius: "6px", border: "1px solid #fca5a5", background: "none", color: "#ef4444", fontSize: "12px", cursor: "pointer" }}>削除</button>
+                          }}>削除</ActionBtn>
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Table>
               </div>
             )}
 
             {tab === "jobs" && (
               <div>
-                <div style={{ color: "#888", fontSize: "13px", marginBottom: "16px" }}>施設ごとの求人・採用充足率（単発・正社員）</div>
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <Summary>施設ごとの求人・採用充足率（単発・正社員）</Summary>
+                <Table>
                   <thead>
                     <tr>
                       <th style={th}>施設名</th>
@@ -240,35 +327,35 @@ export default function AdminDashboard() {
                     {jobStats.map((s, i) => {
                       const rate = s.jobs > 0 ? Math.round((s.filledJobs / s.jobs) * 100) : 0
                       return (
-                        <tr key={i}>
+                        <tr key={i} style={trBorder}>
                           <td style={td}>{s.name}</td>
-                          <td style={td}>{s.jobs}</td>
-                          <td style={td}>{s.applications}</td>
-                          <td style={td}>{s.filledJobs}</td>
+                          <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{s.jobs}</td>
+                          <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{s.applications}</td>
+                          <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{s.filledJobs}</td>
                           <td style={td}>
                             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                              <div style={{ flex: 1, background: "#1a1a1a", borderRadius: "4px", height: "6px" }}>
-                                <div style={{ width: rate + "%", background: rate === 100 ? "#34d399" : "#a78bfa", borderRadius: "4px", height: "6px" }} />
+                              <div style={{ flex: 1, background: c.neutralBg, borderRadius: "4px", height: "6px" }}>
+                                <div style={{ width: rate + "%", background: rate === 100 ? c.success : c.accent, borderRadius: "4px", height: "6px" }} />
                               </div>
-                              <span style={{ color: rate === 100 ? "#34d399" : "#a78bfa", fontSize: "12px", width: "36px" }}>{rate}%</span>
+                              <span style={{ color: rate === 100 ? c.success : c.accentDark, fontSize: "12px", fontWeight: 600, width: "36px", fontVariantNumeric: "tabular-nums" }}>{rate}%</span>
                             </div>
                           </td>
-                          <td style={td}>{s.regularJobs || 0}</td>
-                          <td style={td}>{s.regularApplications || 0}</td>
+                          <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{s.regularJobs || 0}</td>
+                          <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{s.regularApplications || 0}</td>
                         </tr>
                       )
                     })}
                   </tbody>
-                </table>
+                </Table>
               </div>
             )}
 
             {tab === "applications" && (
               <div>
-                <div style={{ color: "#888", fontSize: "13px", marginBottom: "16px" }}>
-                  応募件数：<span style={{ color: "#a78bfa", fontWeight: "700" }}>{applications.length}</span> 件（単発・正社員すべて）
-                </div>
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <Summary>
+                  応募件数：<span style={{ color: c.accentDark, fontWeight: 700 }}>{applications.length}</span> 件（単発・正社員すべて）
+                </Summary>
+                <Table>
                   <thead>
                     <tr>
                       <th style={th}>日時</th>
@@ -282,25 +369,26 @@ export default function AdminDashboard() {
                   </thead>
                   <tbody>
                     {applications.map((a, i) => (
-                      <tr key={i}>
-                        <td style={td}>{a.applied_at ? new Date(a.applied_at).toLocaleString("ja-JP") : "-"}</td>
+                      <tr key={i} style={trBorder}>
+                        <td style={{ ...td, color: c.textMuted, whiteSpace: "nowrap" }}>{a.applied_at ? new Date(a.applied_at).toLocaleString("ja-JP") : "-"}</td>
                         <td style={td}>{a.nurse_name}</td>
                         <td style={td}>{a.facility_name}</td>
                         <td style={td}>{a.job_label}</td>
-                        <td style={td}>{a.job_type === "regular" ? "正社員・パート" : "単発"}</td>
                         <td style={td}>
-                          <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: "20px", fontSize: "12px", background: a.status === "accepted" ? "#D1FAE5" : a.status === "rejected" ? "#FEE2E2" : "#1a1a1a", color: a.status === "accepted" ? "#065F46" : a.status === "rejected" ? "#991B1B" : "#888" }}>
-                            {statusLabel[a.status] ?? a.status}
-                          </span>
+                          <Pill tone={a.job_type === "regular" ? "warning" : "neutral"}>{a.job_type === "regular" ? "正社員・パート" : "単発"}</Pill>
                         </td>
                         <td style={td}>
-                          <button onClick={() => setChatModal({ applicationId: a.id, label: `${a.nurse_name} ⇄ ${a.facility_name}` })}
-                            style={{ padding: "3px 10px", borderRadius: "6px", border: "1px solid #a78bfa", background: "none", color: "#a78bfa", fontSize: "12px", cursor: "pointer" }}>見る</button>
+                          <Pill tone={a.status === "accepted" ? "success" : a.status === "rejected" ? "danger" : "neutral"}>
+                            {statusLabel[a.status] ?? a.status}
+                          </Pill>
+                        </td>
+                        <td style={td}>
+                          <ActionBtn tone="accent" onClick={() => setChatModal({ applicationId: a.id, label: `${a.nurse_name} ⇄ ${a.facility_name}` })}>見る</ActionBtn>
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Table>
               </div>
             )}
 
@@ -326,30 +414,33 @@ function ChatModal({ applicationId, label, onClose, call }: { applicationId: str
   }, [applicationId])
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "12px", width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column" }}>
-        <div style={{ padding: "16px 20px", borderBottom: "1px solid #2a2a2a", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ color: "#e5e5e5", fontWeight: "600", fontSize: "14px" }}>{label}</span>
-          <button onClick={onClose} style={{ background: "none", border: "none", color: "#888", fontSize: "18px", cursor: "pointer" }}>×</button>
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(43,36,32,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: c.surface, border: `1px solid ${c.border}`, borderRadius: "14px", width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", boxShadow: "0 12px 40px rgba(43,36,32,0.18)" }}>
+        <div style={{ padding: "16px 20px", borderBottom: `1px solid ${c.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ color: c.text, fontWeight: 700, fontSize: "14px" }}>{label}</span>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: c.textMuted, fontSize: "20px", cursor: "pointer", lineHeight: 1 }}>×</button>
         </div>
-        <div style={{ padding: "16px 20px", overflowY: "auto", flex: 1 }}>
+        <div style={{ padding: "18px 20px", overflowY: "auto", flex: 1, background: c.bg }}>
           {loading ? (
-            <div style={{ color: "#888", textAlign: "center", padding: "20px" }}>読み込み中...</div>
+            <div style={{ color: c.textMuted, textAlign: "center", padding: "20px", fontSize: "13px" }}>読み込み中...</div>
           ) : messages.length === 0 ? (
-            <div style={{ color: "#888", textAlign: "center", padding: "20px" }}>まだメッセージはありません</div>
+            <div style={{ color: c.textMuted, textAlign: "center", padding: "20px", fontSize: "13px" }}>まだメッセージはありません</div>
           ) : (
-            messages.map((m, i) => (
-              <div key={i} style={{ marginBottom: "12px", display: "flex", justifyContent: m.sender === "facility" ? "flex-end" : "flex-start" }}>
-                <div style={{ maxWidth: "75%" }}>
-                  <div style={{ fontSize: "11px", color: "#666", marginBottom: "2px", textAlign: m.sender === "facility" ? "right" : "left" }}>
-                    {m.sender === "facility" ? "施設" : m.sender === "nurse" ? "看護師" : "不明"}　{new Date(m.created_at).toLocaleString("ja-JP")}
-                  </div>
-                  <div style={{ background: m.sender === "facility" ? "#a78bfa" : "#2a2a2a", color: m.sender === "facility" ? "#fff" : "#e5e5e5", padding: "8px 12px", borderRadius: "10px", fontSize: "13px", whiteSpace: "pre-wrap" }}>
-                    {m.body || (m.image_url ? "📷 画像" : "")}
+            messages.map((m, i) => {
+              const isFacility = m.sender === "facility"
+              return (
+                <div key={i} style={{ marginBottom: "14px", display: "flex", justifyContent: isFacility ? "flex-end" : "flex-start" }}>
+                  <div style={{ maxWidth: "75%" }}>
+                    <div style={{ fontSize: "11px", color: c.textMuted, marginBottom: "3px", textAlign: isFacility ? "right" : "left" }}>
+                      {isFacility ? "施設" : m.sender === "nurse" ? "看護師" : "不明"}　{new Date(m.created_at).toLocaleString("ja-JP")}
+                    </div>
+                    <div style={{ background: isFacility ? c.accent : c.surface, color: isFacility ? "#fff" : c.text, border: isFacility ? "none" : `1px solid ${c.border}`, padding: "9px 13px", borderRadius: "12px", fontSize: "13px", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>
+                      {m.body || (m.image_url ? "📷 画像" : "")}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))
+              )
+            })
           )}
         </div>
       </div>
@@ -368,26 +459,28 @@ function SalesTab({ facilities }: { facilities: any[] }) {
       .catch(() => setLoading(false))
   }, [])
 
-  if (loading) return <div style={{ color: "#888", padding: "40px", textAlign: "center" }}>Stripeデータ取得中...</div>
+  if (loading) return <div style={{ color: c.textMuted, padding: "60px", textAlign: "center", fontSize: "13px" }}>Stripeデータ取得中...</div>
 
   const activeCount = sales?.activeSubscriptions ?? 0
   const mrr = facilities.filter(f => f.plan_status === "active" && f.id !== "2f22fea3-4f1f-4fac-9053-1f8d4b14f523" && f.id !== "b73dabe5-71a3-4b44-b18c-b73ff5678386").reduce((sum, f) => { const prices: Record<string, number> = { campaign: 11000, ume: 11000, take: 29800, matsu_monthly: 39800 }; return sum + (prices[f.subscription_plan] ?? 0) }, 0)
 
   return (
     <div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "16px", marginBottom: "32px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "16px", marginBottom: "28px" }}>
         {[
-          { label: "課金中施設", value: activeCount + " 施設", color: "#a78bfa" },
-          { label: "MRR（月次売上）", value: "¥" + mrr.toLocaleString(), color: "#34d399" },
-          { label: "登録施設総数", value: facilities.length + " 施設", color: "#60a5fa" },
+          { label: "課金中施設", value: activeCount + " 施設", color: c.accentDark },
+          { label: "MRR（月次売上）", value: "¥" + mrr.toLocaleString(), color: c.success },
+          { label: "登録施設総数", value: facilities.length + " 施設", color: c.text },
         ].map((card, i) => (
-          <div key={i} style={{ background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "10px", padding: "20px 24px" }}>
-            <div style={{ color: "#888", fontSize: "12px", marginBottom: "8px" }}>{card.label}</div>
-            <div style={{ color: card.color, fontSize: "24px", fontWeight: "700" }}>{card.value}</div>
-          </div>
+          <Card key={i}>
+            <div style={{ padding: "20px 22px" }}>
+              <div style={{ color: c.textMuted, fontSize: "12px", marginBottom: "10px" }}>{card.label}</div>
+              <div style={{ color: card.color, fontSize: "26px", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{card.value}</div>
+            </div>
+          </Card>
         ))}
       </div>
-      <div style={{ color: "#555", fontSize: "12px" }}>※ MRRは課金中施設数 × ¥10,000で算出。Stripe本番切り替え後に正確な数値が反映されます。</div>
+      <div style={{ color: c.textMuted, fontSize: "12px" }}>※ MRRは課金中施設数 × ¥10,000で算出。Stripe本番切り替え後に正確な数値が反映されます。</div>
     </div>
   )
 }
