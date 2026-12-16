@@ -18,17 +18,24 @@ export async function POST(req: NextRequest) {
 
     const { data: app } = await supabase
       .from('applications')
-      .select('nurse_id, job_id')
+      .select('nurse_id, job_id, job_type')
       .eq('id', applicationId)
       .single()
 
     if (!app) return NextResponse.json({ error: 'application not found' }, { status: 404 })
 
-    const { data: job } = await supabase
-      .from('jobs')
-      .select('work_date, time_from, time_to, facility_id')
-      .eq('id', app.job_id)
-      .single()
+    const isRegular = app.job_type === 'regular'
+    const { data: job } = isRegular
+      ? await supabase
+          .from('regular_jobs')
+          .select('title, work_hours, work_days, facility_id')
+          .eq('id', app.job_id)
+          .single()
+      : await supabase
+          .from('jobs')
+          .select('work_date, time_from, time_to, facility_id')
+          .eq('id', app.job_id)
+          .single()
 
     if (!job?.facility_id) return NextResponse.json({ error: 'facility_id not found' }, { status: 404 })
     if (me.id !== app.nurse_id && me.id !== job.facility_id) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
@@ -55,6 +62,10 @@ export async function POST(req: NextRequest) {
     const { data: authData } = await supabase.auth.admin.getUserById(recipientId)
     if (!authData?.user?.email) return NextResponse.json({ success: true })
 
+    const jobInfoLine = isRegular
+      ? `📋 ${job?.title ?? ''}　⏰ ${job?.work_hours ?? ''}　📆 ${job?.work_days ?? ''}`
+      : `📅 ${job?.work_date}　⏰ ${job?.time_from}〜${job?.time_to}`
+
     await resend.emails.send({
       from: 'irodori+ <no-reply@irodori0305.jp>',
       to: authData.user.email,
@@ -71,7 +82,7 @@ export async function POST(req: NextRequest) {
               <p style="margin: 0; font-size: 15px;">${body}</p>
             </div>
             <div style="background: #F0FDF4; border-radius: 8px; padding: 12px; margin-bottom: 20px; font-size: 13px; color: #065F46;">
-              📅 ${job?.work_date}　⏰ ${job?.time_from}〜${job?.time_to}
+              ${jobInfoLine}
             </div>
             <a href="https://irodori0305.jp/chats" style="display: inline-block; padding: 12px 24px; background: #E07070; color: #fff; border-radius: 8px; text-decoration: none; font-weight: bold;">チャットを開く</a>
             <p style="color: #64748B; font-size: 13px; margin-top: 24px;">irodori+（いろどりプラス）</p>

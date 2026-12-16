@@ -17,9 +17,11 @@ export async function POST(req: NextRequest) {
     const { applicationId } = await req.json()
     if (!applicationId) return NextResponse.json({ error: 'applicationId required' }, { status: 400 })
 
-    const { data: app } = await admin.from('applications').select('nurse_id, job_id').eq('id', applicationId).maybeSingle()
+    const { data: app } = await admin.from('applications').select('nurse_id, job_id, job_type').eq('id', applicationId).maybeSingle()
     if (!app) return NextResponse.json({ error: 'not found' }, { status: 404 })
-    const { data: job } = await admin.from('jobs').select('facility_id').eq('id', app.job_id).maybeSingle()
+    const { data: job } = app.job_type === 'regular'
+      ? await admin.from('regular_jobs').select('facility_id').eq('id', app.job_id).maybeSingle()
+      : await admin.from('jobs').select('facility_id').eq('id', app.job_id).maybeSingle()
     if (me.id !== app.nurse_id && me.id !== job?.facility_id) {
       return NextResponse.json({ error: 'forbidden' }, { status: 403 })
     }

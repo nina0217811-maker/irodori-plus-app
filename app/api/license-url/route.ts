@@ -20,18 +20,28 @@ export async function POST(req: NextRequest) {
     if (me.id !== nurseId) {
       const { data: apps } = await admin
         .from('applications')
-        .select('job_id')
+        .select('job_id, job_type')
         .eq('nurse_id', nurseId)
-      const jobIds = (apps ?? []).map((a: any) => a.job_id)
+      const spotJobIds = (apps ?? []).filter((a: any) => a.job_type !== 'regular').map((a: any) => a.job_id)
+      const regularJobIds = (apps ?? []).filter((a: any) => a.job_type === 'regular').map((a: any) => a.job_id)
       let allowed = false
-      if (jobIds.length > 0) {
+      if (spotJobIds.length > 0) {
         const { data: jobs } = await admin
           .from('jobs')
           .select('id')
-          .in('id', jobIds)
+          .in('id', spotJobIds)
           .eq('facility_id', me.id)
           .limit(1)
         allowed = (jobs ?? []).length > 0
+      }
+      if (!allowed && regularJobIds.length > 0) {
+        const { data: rJobs } = await admin
+          .from('regular_jobs')
+          .select('id')
+          .in('id', regularJobIds)
+          .eq('facility_id', me.id)
+          .limit(1)
+        allowed = (rJobs ?? []).length > 0
       }
       if (!allowed) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
     }
