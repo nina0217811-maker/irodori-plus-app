@@ -46,7 +46,9 @@ export async function GET(req: NextRequest) {
       body += `\n■単発求人（${spotCount}件）\n`
       body += (spotJobs ?? []).map((j: any) => {
         const wageLabel = j.wage_type === 'hourly' ? `時給¥${j.wage_amount?.toLocaleString()}` : `日給¥${j.wage_amount?.toLocaleString()}`
-        return `・${j.work_date} ${j.time_from}〜${j.time_to}（${j.facility_type}）${wageLabel}`
+        const timeFrom = j.time_from?.slice(0, 5)
+        const timeTo = j.time_to?.slice(0, 5)
+        return `・${j.work_date} ${timeFrom}〜${timeTo}（${j.facility_type}）${wageLabel}`
       }).join('\n')
       body += `\n👉 https://irodori0305.jp/jobs`
     }
