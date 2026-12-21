@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requireAdmin, adminSupabase } from "@/lib/adminGuard"
+import { buildJobsBroadcastMessage } from "@/lib/jobsBroadcastMessage"
 
 // 管理画面から、月初を待たずに「求人まとめ」LINE再送信を手動で実行するための窓口。
 // GET: 管理者が選べるように、募集中の求人一覧を返す。
@@ -63,30 +64,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, sent: false, reason: "selected jobs not found" })
   }
 
-  const now = new Date()
-  const monthLabel = `${now.getFullYear()}年${now.getMonth() + 1}月`
-
-  let body = `【${monthLabel}の募集中求人まとめ】\n今月も看護師さんを募集しています✨\n`
-
-  if (spotCount > 0) {
-    body += `\n■単発求人（${spotCount}件）\n`
-    body += (spotJobs ?? []).map((j: any) => {
-      const wageLabel = j.wage_type === "hourly" ? `時給¥${j.wage_amount?.toLocaleString()}` : `日給¥${j.wage_amount?.toLocaleString()}`
-      const timeFrom = j.time_from?.slice(0, 5)
-      const timeTo = j.time_to?.slice(0, 5)
-      return `・${j.work_date} ${timeFrom}〜${timeTo}（${j.facility_type}）${wageLabel}`
-    }).join("\n")
-    body += `\n👉 https://irodori0305.jp/jobs`
-  }
-
-  if (regularCount > 0) {
-    body += `\n\n■常勤・パート求人（${regularCount}件）\n`
-    body += (regularJobs ?? []).map((j: any) => {
-      const salaryLabel = j.salary_type && j.salary_amount ? `${j.salary_type}¥${j.salary_amount.toLocaleString()}` : ""
-      return `・${j.title}（${j.employment_type}）${salaryLabel}`
-    }).join("\n")
-    body += `\n👉 https://irodori0305.jp/regular-jobs`
-  }
+  const body = buildJobsBroadcastMessage(spotJobs ?? [], regularJobs ?? [])
 
   const token = process.env.LINE_CHANNEL_ACCESS_TOKEN
   const lineRes = await fetch("https://api.line.me/v2/bot/message/broadcast", {
