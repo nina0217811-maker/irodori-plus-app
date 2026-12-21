@@ -102,7 +102,7 @@ export default function AdminDashboard() {
   const [applications, setApplications] = useState<any[]>([])
   const [chatModal, setChatModal] = useState<{ applicationId: string; label: string } | null>(null)
   const [loading, setLoading] = useState(true)
-  const [resending, setResending] = useState(false)
+  const [jobsModalOpen, setJobsModalOpen] = useState(false)
 
   useEffect(() => {
     fetchAll()
@@ -118,28 +118,6 @@ export default function AdminDashboard() {
     return res.json()
   }
 
-  async function handleResendJobsNow() {
-    if (!confirm("募集中の単発・常勤求人をまとめて、今すぐLINEの友だち全員に再通知します。\n（本来は毎月1日の自動送信。今回は手動の1回限りの送信です）\n\n送信してよいですか？")) {
-      return
-    }
-    setResending(true)
-    try {
-      const res = await fetch("/api/admin/resend-jobs-now", { method: "POST" })
-      if (res.status === 401) { router.push("/admin"); return }
-      const data = await res.json()
-      if (!res.ok) {
-        alert(`送信できませんでした: ${data.error?.message || data.error || "不明なエラー"}`)
-      } else if (data.sent === false) {
-        alert(`募集中の求人が無かったため、送信しませんでした（${data.reason || ""}）`)
-      } else {
-        alert(`LINEに送信しました！（単発${data.spotCount ?? 0}件・常勤/パート${data.regularCount ?? 0}件）`)
-      }
-    } catch (e: any) {
-      alert(`送信できませんでした: ${e.message}`)
-    } finally {
-      setResending(false)
-    }
-  }
 
   async function fetchAll() {
     setLoading(true)
@@ -190,8 +168,8 @@ export default function AdminDashboard() {
         <span style={{ color: c.accentDark, fontWeight: 700, fontSize: "16px" }}>irodori+ 管理画面</span>
         <div style={{ display: "flex", gap: "10px" }}>
           <button onClick={() => router.push("/admin/features")} style={{ background: c.accent, border: "none", borderRadius: "7px", color: "#fff", padding: "7px 16px", cursor: "pointer", fontSize: "13px", fontWeight: 700 }}>特集管理</button>
-          <button onClick={handleResendJobsNow} disabled={resending} style={{ background: "none", border: `1px solid ${c.accent}`, borderRadius: "7px", color: c.accentDark, padding: "7px 16px", cursor: resending ? "default" : "pointer", fontSize: "13px", fontWeight: 700, opacity: resending ? 0.6 : 1 }}>
-            {resending ? "送信中..." : "求人まとめをLINE再送信"}
+          <button onClick={() => setJobsModalOpen(true)} style={{ background: "none", border: `1px solid ${c.accent}`, borderRadius: "7px", color: c.accentDark, padding: "7px 16px", cursor: "pointer", fontSize: "13px", fontWeight: 700 }}>
+            求人まとめをLINE再送信
           </button>
           <button onClick={async () => { await fetch("/api/admin-auth", { method: "DELETE" }); router.push("/admin") }} style={{ background: "none", border: `1px solid ${c.border}`, borderRadius: "7px", color: c.textMuted, padding: "7px 16px", cursor: "pointer", fontSize: "13px" }}>ログアウト</button>
         </div>
@@ -435,6 +413,131 @@ export default function AdminDashboard() {
       </div>
 
       {chatModal && <ChatModal applicationId={chatModal.applicationId} label={chatModal.label} onClose={() => setChatModal(null)} call={call} />}
+      {jobsModalOpen && <JobsResendModal onClose={() => setJobsModalOpen(false)} router={router} />}
+    </div>
+  )
+}
+
+function JobsResendModal({ onClose, router }: { onClose: () => void; router: ReturnType<typeof useRouter> }) {
+  const [loading, setLoading] = useState(true)
+  const [sending, setSending] = useState(false)
+  const [spotJobs, setSpotJobs] = useState<any[]>([])
+  const [regularJobs, setRegularJobs] = useState<any[]>([])
+  const [selectedSpot, setSelectedSpot] = useState<Set<string>>(new Set())
+  const [selectedRegular, setSelectedRegular] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    fetch("/api/admin/resend-jobs-now")
+      .then(async (res) => {
+        if (res.status === 401) { router.push("/admin"); return null }
+        return res.json()
+      })
+      .then((data) => {
+        if (!data) return
+        setSpotJobs(data.spotJobs ?? [])
+        setRegularJobs(data.regularJobs ?? [])
+        setSelectedSpot(new Set((data.spotJobs ?? []).map((j: any) => j.id)))
+        setSelectedRegular(new Set((data.regularJobs ?? []).map((j: any) => j.id)))
+        setLoading(false)
+      })
+      .catch(() => setLoading(false))
+  }, [])
+
+  function toggle(set: Set<string>, setSet: (s: Set<string>) => void, id: string) {
+    const next = new Set(set)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setSet(next)
+  }
+
+  async function handleSend() {
+    const spotJobIds = Array.from(selectedSpot)
+    const regularJobIds = Array.from(selectedRegular)
+    if (spotJobIds.length === 0 && regularJobIds.length === 0) {
+      alert("送る求人を1件以上選んでね")
+      return
+    }
+    if (!confirm(`選んだ求人（単発${spotJobIds.length}件・常勤/パート${regularJobIds.length}件）をLINEの友だち全員に今すぐ送信します。\n\nよろしいですか？`)) {
+      return
+    }
+    setSending(true)
+    try {
+      const res = await fetch("/api/admin/resend-jobs-now", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spotJobIds, regularJobIds }),
+      })
+      if (res.status === 401) { router.push("/admin"); return }
+      const data = await res.json()
+      if (!res.ok) {
+        alert(`送信できませんでした: ${data.error?.message || data.error || "不明なエラー"}`)
+      } else if (data.sent === false) {
+        alert(`送信しませんでした（${data.reason || ""}）`)
+      } else {
+        alert(`LINEに送信しました！（単発${data.spotCount ?? 0}件・常勤/パート${data.regularCount ?? 0}件）`)
+        onClose()
+      }
+    } catch (e: any) {
+      alert(`送信できませんでした: ${e.message}`)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(43,36,32,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: c.surface, border: `1px solid ${c.border}`, borderRadius: "14px", width: "640px", maxHeight: "80vh", display: "flex", flexDirection: "column", boxShadow: "0 12px 40px rgba(43,36,32,0.18)" }}>
+        <div style={{ padding: "16px 20px", borderBottom: `1px solid ${c.border}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ color: c.text, fontWeight: 700, fontSize: "14px" }}>送るLINE求人まとめを選ぶ</span>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: c.textMuted, fontSize: "20px", cursor: "pointer", lineHeight: 1 }}>×</button>
+        </div>
+        <div style={{ padding: "18px 20px", overflowY: "auto", flex: 1, background: c.bg }}>
+          {loading ? (
+            <div style={{ color: c.textMuted, textAlign: "center", padding: "20px", fontSize: "13px" }}>読み込み中...</div>
+          ) : spotJobs.length === 0 && regularJobs.length === 0 ? (
+            <div style={{ color: c.textMuted, textAlign: "center", padding: "20px", fontSize: "13px" }}>募集中の求人がありません</div>
+          ) : (
+            <>
+              {spotJobs.length > 0 && (
+                <div style={{ marginBottom: "18px" }}>
+                  <div style={{ fontSize: "12px", fontWeight: 700, color: c.textMuted, marginBottom: "8px" }}>単発求人（{spotJobs.length}件）</div>
+                  {spotJobs.map((j) => {
+                    const wageLabel = j.wage_type === "hourly" ? `時給¥${j.wage_amount?.toLocaleString()}` : `日給¥${j.wage_amount?.toLocaleString()}`
+                    return (
+                      <label key={j.id} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", background: c.surface, border: `1px solid ${c.borderSoft}`, borderRadius: "8px", marginBottom: "6px", fontSize: "13px", color: c.text, cursor: "pointer" }}>
+                        <input type="checkbox" checked={selectedSpot.has(j.id)} onChange={() => toggle(selectedSpot, setSelectedSpot, j.id)} />
+                        {j.work_date} {j.time_from?.slice(0, 5)}〜{j.time_to?.slice(0, 5)}（{j.facility_type}）{wageLabel}
+                      </label>
+                    )
+                  })}
+                </div>
+              )}
+              {regularJobs.length > 0 && (
+                <div>
+                  <div style={{ fontSize: "12px", fontWeight: 700, color: c.textMuted, marginBottom: "8px" }}>常勤・パート求人（{regularJobs.length}件）</div>
+                  {regularJobs.map((j) => {
+                    const salaryLabel = j.salary_type && j.salary_amount ? `${j.salary_type}¥${j.salary_amount.toLocaleString()}` : ""
+                    return (
+                      <label key={j.id} style={{ display: "flex", alignItems: "center", gap: "10px", padding: "8px 10px", background: c.surface, border: `1px solid ${c.borderSoft}`, borderRadius: "8px", marginBottom: "6px", fontSize: "13px", color: c.text, cursor: "pointer" }}>
+                        <input type="checkbox" checked={selectedRegular.has(j.id)} onChange={() => toggle(selectedRegular, setSelectedRegular, j.id)} />
+                        {j.title}（{j.employment_type}）{salaryLabel}
+                      </label>
+                    )
+                  })}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        {!loading && (spotJobs.length > 0 || regularJobs.length > 0) && (
+          <div style={{ padding: "14px 20px", borderTop: `1px solid ${c.border}`, display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+            <button onClick={onClose} style={{ background: "none", border: `1px solid ${c.border}`, borderRadius: "7px", color: c.textMuted, padding: "8px 16px", cursor: "pointer", fontSize: "13px" }}>キャンセル</button>
+            <button onClick={handleSend} disabled={sending} style={{ background: c.accent, border: "none", borderRadius: "7px", color: "#fff", padding: "8px 16px", cursor: sending ? "default" : "pointer", fontSize: "13px", fontWeight: 700, opacity: sending ? 0.6 : 1 }}>
+              {sending ? "送信中..." : "選んだ求人をLINE送信"}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
