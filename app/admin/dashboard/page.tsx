@@ -102,6 +102,7 @@ export default function AdminDashboard() {
   const [applications, setApplications] = useState<any[]>([])
   const [chatModal, setChatModal] = useState<{ applicationId: string; label: string } | null>(null)
   const [loading, setLoading] = useState(true)
+  const [resending, setResending] = useState(false)
 
   useEffect(() => {
     fetchAll()
@@ -115,6 +116,29 @@ export default function AdminDashboard() {
     })
     if (res.status === 401) { router.push("/admin"); return null }
     return res.json()
+  }
+
+  async function handleResendJobsNow() {
+    if (!confirm("募集中の単発・常勤求人をまとめて、今すぐLINEの友だち全員に再通知します。\n（本来は毎月1日の自動送信。今回は手動の1回限りの送信です）\n\n送信してよいですか？")) {
+      return
+    }
+    setResending(true)
+    try {
+      const res = await fetch("/api/admin/resend-jobs-now", { method: "POST" })
+      if (res.status === 401) { router.push("/admin"); return }
+      const data = await res.json()
+      if (!res.ok) {
+        alert(`送信できませんでした: ${data.error?.message || data.error || "不明なエラー"}`)
+      } else if (data.sent === false) {
+        alert(`募集中の求人が無かったため、送信しませんでした（${data.reason || ""}）`)
+      } else {
+        alert(`LINEに送信しました！（単発${data.spotCount ?? 0}件・常勤/パート${data.regularCount ?? 0}件）`)
+      }
+    } catch (e: any) {
+      alert(`送信できませんでした: ${e.message}`)
+    } finally {
+      setResending(false)
+    }
   }
 
   async function fetchAll() {
@@ -166,6 +190,9 @@ export default function AdminDashboard() {
         <span style={{ color: c.accentDark, fontWeight: 700, fontSize: "16px" }}>irodori+ 管理画面</span>
         <div style={{ display: "flex", gap: "10px" }}>
           <button onClick={() => router.push("/admin/features")} style={{ background: c.accent, border: "none", borderRadius: "7px", color: "#fff", padding: "7px 16px", cursor: "pointer", fontSize: "13px", fontWeight: 700 }}>特集管理</button>
+          <button onClick={handleResendJobsNow} disabled={resending} style={{ background: "none", border: `1px solid ${c.accent}`, borderRadius: "7px", color: c.accentDark, padding: "7px 16px", cursor: resending ? "default" : "pointer", fontSize: "13px", fontWeight: 700, opacity: resending ? 0.6 : 1 }}>
+            {resending ? "送信中..." : "求人まとめをLINE再送信"}
+          </button>
           <button onClick={async () => { await fetch("/api/admin-auth", { method: "DELETE" }); router.push("/admin") }} style={{ background: "none", border: `1px solid ${c.border}`, borderRadius: "7px", color: c.textMuted, padding: "7px 16px", cursor: "pointer", fontSize: "13px" }}>ログアウト</button>
         </div>
       </div>
